@@ -28,3 +28,6 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Built docs (mkdocs build output; the docs workflow rebuilds it)
+site/
