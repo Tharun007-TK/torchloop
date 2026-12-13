@@ -32,7 +32,7 @@ trainer = Trainer(
     criterion=criterion,
     device="cuda",
     scheduler=scheduler,
-    amp=True,        # mixed precision — CUDA only
+    use_amp=True,    # mixed precision (CUDA; or amp_dtype=torch.bfloat16 on CPU)
     patience=10,     # early stopping
 )
 
@@ -116,7 +116,7 @@ trainer2.load("checkpoints/best.pt")
 ### Export to ONNX
 
 ```python
-from torchloop.exporter import Exporter
+from torchloop import Exporter
 
 exp = Exporter(model, input_shape=(1, 3, 224, 224))
 exp.to_onnx("model.onnx")
@@ -125,14 +125,14 @@ exp.to_onnx("model.onnx")
 ### Export to TFLite
 
 ```python
-from torchloop.exporter import Exporter
+from torchloop import Exporter
 
 # Standard export
 exp = Exporter(model, input_shape=(1, 3, 224, 224))
 exp.to_tflite("model.tflite")
 
-# With quantization for smaller size and faster inference
-exp.to_tflite("model.tflite", quantize=True)
+# Full int8 (weights, activations and I/O): pass calibration data
+exp.to_tflite("model_int8.tflite", quantize=True, calibration_data=val_loader)
 ```
 
 ---
@@ -149,8 +149,9 @@ from torchloop.edge import estimate_model
 stats = estimate_model(model, (1, 3, 224, 224), target_device="esp32")
 print(f"Estimated RAM: {stats['estimated_ram_mb']} MB")
 print(f"Estimated Latency: {stats['estimated_latency_ms']} ms")
-print(f"Total Parameters: {stats['total_params']}")
-print(f"Total FLOPs: {stats['total_flops']}")
+print(f"Total Parameters: {stats['params']}")
+print(f"Total FLOPs: {stats['flops']}")
+print(f"Fits: flash={stats['fits_flash']} ram={stats['fits_ram']}")
 ```
 
 ### Deploy to Edge Devices
@@ -163,15 +164,16 @@ from torchloop.edge import deploy_to_edge
 deploy_to_edge(
     model,
     target="esp32",
-    input_shape=(1, 3, 224, 224),
+    input_shape=(1, 3, 32, 32),
     output_path="model.tflite",
-    quantize=True,
-    quantize_type="int8",  # Options: "int8", "float16"
+    calibration_data=val_loader,  # needed for int8 on microcontrollers
+    quantize_type="int8",         # Options: "int8", "float16"
 )
 ```
 
-**Supported target devices:**
-- `esp32` - ESP32 microcontrollers
-- `raspberry_pi` - Raspberry Pi (3/4/5)
-- `mobile` - Mobile devices (iOS/Android)
-- `jetson` - NVIDIA Jetson boards
+**Supported targets:**
+- `esp32` - ESP32 microcontrollers (full-int8 `.tflite` + C header)
+- `rpi` - Raspberry Pi (`.tflite` or `.onnx`)
+- `android` - Android (`.tflite`)
+- `ios` - iOS (`.mlpackage`, macOS only)
+- `jetson` - NVIDIA Jetson boards (`.onnx`)

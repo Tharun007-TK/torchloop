@@ -45,7 +45,8 @@ By participating in this project, you agree to be respectful and constructive. W
 
 ## Development Setup
 
-We recommend using a virtual environment. The project uses [hatch](https://hatch.pypa.io/) for packaging.
+We recommend using a virtual environment. Python 3.10+ is required; 3.12+ gives the
+smallest environment (no TensorFlow).
 
 ```bash
 # Create and activate a virtual environment
@@ -53,15 +54,14 @@ python -m venv .venv
 source .venv/bin/activate       # Linux/macOS
 .venv\Scripts\activate          # Windows
 
-# Install the package in editable mode with dev dependencies
-pip install -e ".[dev]"
+# Install the package in editable mode, then the dev tools (PEP 735 group, pip>=25.1)
+python -m pip install --upgrade "pip>=25.1"
+pip install -e .
+pip install --group dev
 ```
 
-To install all optional extras:
-
-```bash
-pip install -e ".[dev,export,logging]"
-```
+`uv sync` also installs the `dev` group. To work on the logging callbacks or the
+TensorFlow fallback backend, add the extras: `pip install -e ".[logging,tensorflow]"`.
 
 ---
 
@@ -71,7 +71,11 @@ pip install -e ".[dev,export,logging]"
 
 - Search [existing issues](https://github.com/Tharun007-TK/torchloop/issues) first to avoid duplicates.
 - Open a new issue using the **Bug Report** template.
-- Include: Python version, torch version, OS, a minimal reproducible example, and the full traceback.
+- Include a minimal reproducible example and the full traceback.
+- **Paste the output of `torchloop doctor`** (or `python -m torchloop.cli doctor`). It
+  lists your Python, torch (CPU/CUDA build), ONNX, onnx2tf, LiteRT, TensorFlow and
+  coremltools versions and which TFLite backend torchloop picks. Most export bugs
+  depend on these versions.
 
 ### Suggesting Features
 
@@ -115,8 +119,8 @@ If you'd like to work on one, **comment on the issue** to let others know and ge
 We use [Ruff](https://docs.astral.sh/ruff/) for both linting and formatting (replaces black + isort + flake8).
 
 ```bash
-# Check linting
-ruff check .
+# Check linting (CI runs this on src/ and tests/)
+ruff check src/ tests/
 
 # Auto-fix lint issues
 ruff check --fix .
@@ -146,6 +150,9 @@ pytest -v
 
 # Run a specific test file
 pytest tests/test_trainer.py
+
+# Skip the real (slow) model conversions
+pytest -m "not slow"
 ```
 
 Coverage is reported automatically via `--cov` (configured in `pyproject.toml`). Aim to keep coverage high and always add tests for new features.

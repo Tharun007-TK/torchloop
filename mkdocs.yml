@@ -101,4 +101,5 @@ nav:
       - Evaluator: api/evaluator.md
       - Callbacks: api/callbacks.md
       - Exporter: api/exporter.md
+      - Edge: api/edge.md
   - Changelog: changelog.md

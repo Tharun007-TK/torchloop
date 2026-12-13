@@ -26,17 +26,17 @@ class MLflowLogger(Callback):
         self.experiment_name = experiment_name
         self.tracking_uri = tracking_uri
         self.run_name = run_name
+        try:
+            self._mlflow = import_module("mlflow")
+        except ImportError as exc:
+            raise ImportError(
+                "MLflowLogger needs mlflow: pip install mlflow  "
+                "(or pip install 'torchloop[logging]')"
+            ) from exc
 
     def on_train_begin(self, logs: dict) -> None:
         """Initialize MLflow experiment and run."""
-        try:
-            mlflow = import_module("mlflow")
-        except ImportError as exc:
-            raise ImportError(
-                "mlflow is required for MLflowLogger. "
-                "Install with: pip install torchloop[logging]"
-            ) from exc
-
+        mlflow = self._mlflow
         if self.tracking_uri:
             mlflow.set_tracking_uri(self.tracking_uri)
         mlflow.set_experiment(self.experiment_name)
@@ -44,14 +44,7 @@ class MLflowLogger(Callback):
 
     def on_epoch_end(self, epoch: int, logs: dict) -> None:
         """Log epoch metrics to MLflow."""
-        try:
-            mlflow = import_module("mlflow")
-        except ImportError as exc:
-            raise ImportError(
-                "mlflow is required for MLflowLogger. "
-                "Install with: pip install torchloop[logging]"
-            ) from exc
-
+        mlflow = self._mlflow
         numeric_logs = {
             key: value
             for key, value in logs.items()
@@ -61,12 +54,5 @@ class MLflowLogger(Callback):
 
     def on_train_end(self, logs: dict) -> None:
         """End the active MLflow run."""
-        try:
-            mlflow = import_module("mlflow")
-        except ImportError as exc:
-            raise ImportError(
-                "mlflow is required for MLflowLogger. "
-                "Install with: pip install torchloop[logging]"
-            ) from exc
-
+        mlflow = self._mlflow
         mlflow.end_run()

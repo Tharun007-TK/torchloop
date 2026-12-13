@@ -26,39 +26,25 @@ class WandBLogger(Callback):
         self.project = project
         self.name = name
         self.config = config or {}
+        try:
+            self._wandb = import_module("wandb")
+        except ImportError as exc:
+            raise ImportError(
+                "WandBLogger needs wandb: pip install wandb  "
+                "(or pip install 'torchloop[logging]')"
+            ) from exc
 
     def on_train_begin(self, logs: dict) -> None:
         """Initialize a W&B run."""
-        try:
-            wandb = import_module("wandb")
-        except ImportError as exc:
-            raise ImportError(
-                "wandb is required for WandBLogger. "
-                "Install with: pip install torchloop[logging]"
-            ) from exc
-
+        wandb = self._wandb
         wandb.init(project=self.project, name=self.name, config=self.config)
 
     def on_epoch_end(self, epoch: int, logs: dict) -> None:
         """Log epoch metrics to W&B."""
-        try:
-            wandb = import_module("wandb")
-        except ImportError as exc:
-            raise ImportError(
-                "wandb is required for WandBLogger. "
-                "Install with: pip install torchloop[logging]"
-            ) from exc
-
+        wandb = self._wandb
         wandb.log(logs, step=epoch)
 
     def on_train_end(self, logs: dict) -> None:
         """Finish the active W&B run."""
-        try:
-            wandb = import_module("wandb")
-        except ImportError as exc:
-            raise ImportError(
-                "wandb is required for WandBLogger. "
-                "Install with: pip install torchloop[logging]"
-            ) from exc
-
+        wandb = self._wandb
         wandb.finish()

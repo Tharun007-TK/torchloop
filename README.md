@@ -20,18 +20,29 @@ You write the same PyTorch training loop in every project. Same checkpoint logic
 ## Install
 
 ```bash
-# Base installation
 pip install torchloop
-
-# With TFLite export support
-pip install torchloop[export]
-
-# With edge deployment support
-pip install torchloop[edge]
-
-# Development setup
-pip install torchloop[dev]
 ```
+
+One install covers training, evaluation, ONNX/TFLite export and edge/microcontroller
+deployment. Python 3.12+ gives the smallest install (no TensorFlow); on 3.10/3.11
+TensorFlow (~2 GB) comes along for the TFLite converter. GPU users: install your CUDA
+build of PyTorch first. onnx2tf 2.x pins `numpy==2.2.6`, so pip may change your numpy.
+
+- Optional TensorFlow fallback converter on 3.12+: `pip install "torchloop[tensorflow]"`
+- W&B / MLflow callbacks use the libraries you already have, or `pip install "torchloop[logging]"`
+- Check your setup (and include it in bug reports): `torchloop doctor`
+
+### Use-case imports
+
+| Use case | Import |
+|----------|--------|
+| Training | `from torchloop import Trainer` |
+| Evaluation | `from torchloop import Evaluator` |
+| Export | `from torchloop import Exporter` |
+| Edge & MCU | `from torchloop.edge import deploy_to_edge, estimate_model, to_c_array` |
+| Logging | `from torchloop.callbacks import WandBLogger, MLflowLogger` |
+
+Contributors: `pip install -e . && pip install --group dev`
 
 ---
 
@@ -40,7 +51,7 @@ pip install torchloop[dev]
 ### Training
 
 ```python
-from torchloop import EarlyStopping, ModelCheckpoint, Trainer
+from torchloop import Trainer
 
 trainer = Trainer(
     model,
@@ -49,14 +60,13 @@ trainer = Trainer(
     device="cuda",
     use_amp=True,
     accumulate_steps=4,
-    patience=5,
+    clip_grad_norm=1.0,
+    patience=5,          # early stopping
 )
 
-trainer.add_callback(EarlyStopping(patience=5))
-trainer.add_callback(ModelCheckpoint(filepath="best.pt"))
-
 history = trainer.fit(train_loader, val_loader, epochs=30)
-trainer.save("best.pt")
+trainer.save("best.pt")                    # weights
+trainer.save_checkpoint("ckpt.pt")         # resume later: fit(..., resume_from="ckpt.pt")
 ```
 
 ### Evaluation
@@ -78,11 +88,11 @@ per_class = ev.f1_per_class(val_loader)
 ### Export
 
 ```python
-from torchloop.exporter import Exporter
+from torchloop import Exporter
 
 exp = Exporter(model, input_shape=(1, 3, 224, 224))
 exp.to_onnx("model.onnx")
-exp.to_tflite("model.tflite", quantize=True)
+exp.to_tflite("model.tflite", quantize=True, calibration_data=val_loader)  # full int8
 ```
 
 ### Edge Deployment
@@ -90,19 +100,22 @@ exp.to_tflite("model.tflite", quantize=True)
 ```python
 from torchloop.edge import deploy_to_edge, estimate_model
 
-stats = estimate_model(model, (1, 3, 224, 224), target_device="esp32")
-print(f"RAM: {stats['estimated_ram_mb']} MB")
-print(f"Latency: {stats['estimated_latency_ms']} ms")
+stats = estimate_model(model, (1, 1, 49, 10), target_device="esp32", dtype="int8")
+print(stats["fits_flash"], stats["fits_ram"], stats["macs"])
 
-deploy_to_edge(
+result = deploy_to_edge(
     model,
     target="esp32",
-    input_shape=(1, 3, 224, 224),
+    input_shape=(1, 1, 49, 10),
     output_path="model.tflite",
-    quantize=True,
-    quantize_type="int8",
+    calibration_data=val_loader,   # real int8 for TensorFlow Lite Micro
 )
+# model.tflite + model.h (C array) + model.json (model card)
+print(result["input_scale"], result["input_zero_point"], result["tensor_arena_bytes"])
 ```
+
+See [Export & Edge](docs/export-and-edge.md) for firmware snippets, op checks and
+evaluating the quantized model.
 
 ---
 
@@ -120,8 +133,9 @@ deploy_to_edge(
 - [x] `v0.2.0` — LR scheduler support, mixed precision (AMP)
 - [x] `v0.2.1` — Gradient accumulation + callbacks
 - [x] `v0.2.2` — Edge submodule
-- [ ] `v0.3.0` — W&B / MLflow hooks + CoreML export
-- [ ] `v0.3.1` — Model pruning utilities
+- [x] `v0.3.0` — W&B / MLflow hooks + CoreML export
+- [x] `v0.4.0` — Single install, real full-int8 for microcontrollers, C headers, op checks, `torchloop doctor`
+- [ ] Model pruning utilities
 
 ---
 

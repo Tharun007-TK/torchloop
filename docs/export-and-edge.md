@@ -1,6 +1,8 @@
 # Export & Edge Deployment
 
-Export your trained PyTorch models to multiple formats and deploy them to edge devices.
+Export your trained PyTorch models to multiple formats and deploy them to edge
+devices, including microcontrollers. Your model is never changed by an export: its
+training flag and device are restored afterwards.
 
 ---
 
@@ -8,47 +10,48 @@ Export your trained PyTorch models to multiple formats and deploy them to edge d
 
 ### ONNX Export
 
-ONNX (Open Neural Network Exchange) is an open format for representing machine learning models. It's widely supported across frameworks and deployment platforms.
-
 ```python
-from torchloop.exporter import Exporter
+from torchloop import Exporter
 
-# Create exporter with your model
 exp = Exporter(model, input_shape=(1, 3, 224, 224))
-
-# Export to ONNX
-exp.to_onnx("model.onnx")
+exp.to_onnx("model.onnx")          # opset 18, one self-contained file
 ```
 
-**When to use ONNX:**
-- Deploying to ONNX Runtime
-- Cross-framework compatibility needed
-- Server-side inference
-- When you need maximum portability
-
----
+The ONNX file holds its weights (no separate `.onnx.data` file), so you can copy
+just the `.onnx` to a Jetson or server.
 
 ### TFLite Export
 
-TensorFlow Lite is optimized for mobile and embedded devices. TFLite models are smaller and faster than their full counterparts.
-
 ```python
-from torchloop.exporter import Exporter
-
 exp = Exporter(model, input_shape=(1, 3, 224, 224))
 
-# Standard export
-exp.to_tflite("model.tflite")
-
-# With quantization (recommended for edge devices)
-exp.to_tflite("model_quantized.tflite", quantize=True)
+exp.to_tflite("model.tflite")                                  # float32
+exp.to_tflite("model_fp16.tflite", quantize=True, quantize_type="float16")
+exp.to_tflite("model_int8.tflite", quantize=True, calibration_data=val_loader)
+print(exp.last_result)    # quantization applied, layout, scales, error vs PyTorch
 ```
 
-**Quantization benefits:**
-- 4x smaller model size (float32 → int8)
-- Faster inference on edge devices
-- Lower power consumption
-- Minimal accuracy loss (typically < 1%)
+`calibration_data` can be a Tensor, numpy array, DataLoader or any iterable of
+batches (only the inputs of `(x, y)` batches are used, up to 200 samples).
+
+| What you pass | What you get |
+|---------------|--------------|
+| `quantize=False` | float32 |
+| `quantize=True, quantize_type="float16"` | float16 weights |
+| `quantize=True` **with** `calibration_data` | **full int8**: weights, activations and input/output |
+| `quantize=True` **without** `calibration_data` | dynamic range only: int8 weights, float32 activations (warns) |
+
+After every TFLite export torchloop runs a few samples through both PyTorch and the
+`.tflite` and reports `max_abs_error` and `relative_error`. If the error is above
+5%, it warns (and retries with the TensorFlow backend when that is installed).
+
+#### Converter backends
+
+| `tflite_backend` | How | When |
+|------------------|-----|------|
+| `"auto"` (default) | picks below | |
+| `"direct"` | onnx2tf 2.x writes the `.tflite`; **no TensorFlow** | Python 3.12+ |
+| `"tensorflow"` | onnx2tf → SavedModel → `tf.lite.TFLiteConverter` | Python 3.10/3.11, or 3.12+ with `torchloop[tensorflow]` |
 
 ---
 
@@ -56,131 +59,172 @@ exp.to_tflite("model_quantized.tflite", quantize=True)
 
 ### Resource Estimation
 
-Before deploying to resource-constrained devices, estimate your model's requirements:
-
 ```python
 from torchloop.edge import estimate_model
 
-stats = estimate_model(
-    model, 
-    input_shape=(1, 3, 224, 224), 
-    target_device="esp32"
-)
-
-print(f"Estimated RAM: {stats['estimated_ram_mb']:.2f} MB")
-print(f"Estimated Latency: {stats['estimated_latency_ms']:.2f} ms")
-print(f"Total Parameters: {stats['total_params']:,}")
-print(f"Total FLOPs: {stats['total_flops']:,}")
-print(f"Model Size: {stats['model_size_mb']:.2f} MB")
+stats = estimate_model(model, (1, 1, 49, 10), target_device="esp32", dtype="int8")
+print(stats["macs"], stats["flops"])
+print(stats["peak_activation_bytes"])       # measured from a real forward pass
+print(stats["fits_flash"], stats["fits_ram"])
+print(stats["estimated_latency_ms"])        # rough estimate only
 ```
 
-**Supported target devices:**
+Counts Conv1d/2d/3d (including depthwise), ConvTranspose, Linear (on any input
+rank), LSTM/GRU, MultiheadAttention, normalization and pooling layers.
 
-| Device | RAM | Typical Use Case |
-|--------|-----|------------------|
-| `esp32` | ~520 KB | Microcontrollers, IoT sensors |
-| `raspberry_pi` | 1-8 GB | Edge computing, home automation |
-| `mobile` | Varies | Smartphone apps (iOS/Android) |
-| `jetson` | 4-32 GB | Edge AI, robotics, autonomous systems |
+| `target_device` | Flash | SRAM |
+|-----------------|-------|------|
+| `esp32` | 4 MB | 520 KB |
+| `esp32s3` | 8 MB | 512 KB + 8 MB PSRAM |
+| `rp2040` | 2 MB | 264 KB |
+| `stm32f4` | 1 MB | 192 KB |
+| `stm32h7` | 2 MB | 1 MB |
+| `nrf52840` | 1 MB | 256 KB |
+| `rpi`, `jetson`, `desktop` | n/a | n/a |
 
----
-
-### Deploy to Target Device
-
-Deploy optimized models directly to your target device:
+### Deploy to a Target Device
 
 ```python
 from torchloop.edge import deploy_to_edge
 
-deploy_to_edge(
+result = deploy_to_edge(
     model,
     target="esp32",
-    input_shape=(1, 3, 224, 224),
-    output_path="model.tflite",
-    quantize=True,
-    quantize_type="int8",
+    input_shape=(1, 1, 49, 10),
+    output_path="kws.tflite",
+    calibration_data=val_loader,         # required for microcontrollers
+    class_names=["yes", "no", "silence"],
+    normalization={"mean": [0.0], "std": [1.0]},
 )
 ```
 
-**Quantization types:**
+| Target | Artifact |
+|--------|----------|
+| `esp32` | full-int8 `.tflite` + C header `.h` + model card `.json` |
+| `android` | `.tflite` + model card |
+| `rpi` | `.tflite` (or `.onnx` if `output_path` ends in `.onnx`) + model card |
+| `jetson` | `.onnx` (checked against PyTorch with onnxruntime) + model card |
+| `ios` | `.mlpackage` (ML Program, iOS 15+; `.mlmodel` for the legacy format), macOS only |
 
-=== "int8"
-    ```python
-    deploy_to_edge(
-        model,
-        target="esp32",
-        input_shape=(1, 3, 224, 224),
-        output_path="model_int8.tflite",
-        quantize=True,
-        quantize_type="int8",
-    )
-    ```
-    - **Size reduction**: ~4x smaller
-    - **Speed**: Fastest inference
-    - **Accuracy**: ~1-2% loss
-    - **Best for**: Resource-constrained devices (ESP32, low-end mobile)
+The result dict reports what was **really** produced: `quantization`
+(`float32` / `float16` / `dynamic_range` / `full_integer`), `tflite_backend`,
+`input_layout` (`NHWC` etc.), `input_dtype`/`output_dtype`, `input_scale`,
+`input_zero_point`, `output_scale`, `output_zero_point`, `relative_error`, and for
+microcontrollers `header_path`, `flash_bytes`, `tensor_arena_bytes`, `fits_flash`
+and `fits_ram`.
 
-=== "float16"
-    ```python
-    deploy_to_edge(
-        model,
-        target="mobile",
-        input_shape=(1, 3, 224, 224),
-        output_path="model_fp16.tflite",
-        quantize=True,
-        quantize_type="float16",
-    )
-    ```
-    - **Size reduction**: ~2x smaller
-    - **Speed**: Moderate improvement
-    - **Accuracy**: <0.5% loss
-    - **Best for**: Modern mobile devices, Raspberry Pi
+!!! warning "Channels-last input"
+    TFLite models take image and audio input channels-last (`NHWC` / `NWC`), while
+    PyTorch is channels-first. Check `result["input_layout"]` and feed your sensor
+    data in that layout on the device.
+
+### Check ops before converting
+
+```python
+from torchloop.edge import check_ops
+
+report = check_ops(model, (1, 1, 49, 10), target="esp32")
+for item in report["unsupported"]:
+    print(item["onnx_op"], "in", item["module"], "-", item["reason"])
+```
+
+`deploy_to_edge` runs this check for microcontrollers and raises a `ValueError`
+that names the PyTorch layers it can't convert. After conversion it warns if the
+`.tflite` uses ops outside the TensorFlow Lite Micro int8 set (`CONV_2D`,
+`DEPTHWISE_CONV_2D`, `FULLY_CONNECTED`, pooling, `RESHAPE`, `SOFTMAX`, `ADD`, `MUL`,
+`MEAN`, `PAD`, `CONCATENATION`, `RELU`, `RELU6`, `LOGISTIC`, `TANH`, `QUANTIZE`,
+`DEQUANTIZE`).
+
+### Microcontroller firmware
+
+For `esp32`, `deploy_to_edge` writes `kws.h` next to the model:
+
+```c
+alignas(16) const unsigned char g_model[] = { 0x1c, 0x00, ... };
+const unsigned int g_model_len = 23456;
+```
+
+and returns `tensor_arena_bytes`, an estimate of the RAM TensorFlow Lite Micro needs.
+You can also call the helpers directly:
+
+```python
+from torchloop.edge import to_c_array, estimate_tensor_arena
+
+to_c_array("kws.tflite", "main/kws_model.h", var_name="g_model")
+arena = estimate_tensor_arena("kws.tflite")
+```
+
+Using it from Arduino or ESP-IDF (TFLite Micro):
+
+```cpp
+#include "kws.h"   // written by torchloop
+#include "tensorflow/lite/micro/micro_interpreter.h"
+#include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
+#include "tensorflow/lite/schema/schema_generated.h"
+
+constexpr int kTensorArenaSize = 24 * 1024;   // result["tensor_arena_bytes"], rounded up
+alignas(16) static uint8_t tensor_arena[kTensorArenaSize];
+
+void setup() {
+  const tflite::Model* model = tflite::GetModel(g_model);
+  static tflite::MicroMutableOpResolver<6> resolver;
+  resolver.AddConv2D();
+  resolver.AddFullyConnected();
+  resolver.AddMean();
+  resolver.AddReshape();
+  resolver.AddSoftmax();
+  resolver.AddQuantize();
+  static tflite::MicroInterpreter interpreter(model, resolver, tensor_arena,
+                                              kTensorArenaSize);
+  interpreter.AllocateTensors();
+
+  TfLiteTensor* input = interpreter.input(0);
+  // quantize: q = x / input_scale + input_zero_point   (values from kws.json)
+  // input->data.int8[i] = (int8_t)roundf(x[i] / 0.0123f) + (-3);
+  interpreter.Invoke();
+  // dequantize: y = (q - output_zero_point) * output_scale
+}
+```
+
+The model card (`kws.json`) holds the shapes, layout, scales, zero points, class names
+and normalization, so the firmware doesn't have to hardcode them.
+
+### Check accuracy after quantization
+
+```python
+from torchloop import Evaluator
+
+print(Evaluator(model).report(val_loader)["accuracy"])
+print(Evaluator.from_tflite("kws.tflite").report(val_loader)["accuracy"])
+```
 
 ---
 
 ## Complete Workflow Example
 
-Here's a full workflow from training to edge deployment:
-
 ```python
-import torch
 import torch.nn as nn
-from torchloop import Trainer
-from torchloop.exporter import Exporter
+from torchloop import Trainer, Evaluator
 from torchloop.edge import estimate_model, deploy_to_edge
 
-# 1. Train your model
 model = nn.Sequential(
-    nn.Conv2d(3, 16, 3, padding=1),
-    nn.ReLU(),
-    nn.MaxPool2d(2),
-    nn.Flatten(),
-    nn.Linear(16 * 112 * 112, 4)
+    nn.Conv2d(1, 8, 3, padding=1), nn.ReLU(),
+    nn.Conv2d(8, 16, 3, stride=2, padding=1), nn.ReLU(),
+    nn.AdaptiveAvgPool2d(1), nn.Flatten(),
+    nn.Linear(16, 3),
 )
 
 trainer = Trainer(model, optimizer, criterion, device="cuda")
 trainer.fit(train_loader, val_loader, epochs=30)
-trainer.save("best.pt")
 
-# 2. Estimate resources for target device
-stats = estimate_model(model, (1, 3, 224, 224), target_device="esp32")
+stats = estimate_model(model, (1, 1, 49, 10), target_device="esp32", dtype="int8")
+assert stats["fits_flash"] and stats["fits_ram"]
 
-if stats['estimated_ram_mb'] > 0.5:
-    print("⚠️  Model may be too large for ESP32")
-else:
-    print("✓ Model fits on ESP32")
-
-# 3. Deploy to edge device
-deploy_to_edge(
-    model,
-    target="esp32",
-    input_shape=(1, 3, 224, 224),
-    output_path="esp32_model.tflite",
-    quantize=True,
-    quantize_type="int8",
+result = deploy_to_edge(
+    model, target="esp32", input_shape=(1, 1, 49, 10),
+    output_path="kws.tflite", calibration_data=val_loader,
 )
-
-print("✓ Model deployed successfully!")
+print(result["relative_error"], result["tensor_arena_bytes"], result["header_path"])
 ```
 
 ---
@@ -188,22 +232,20 @@ print("✓ Model deployed successfully!")
 ## Export Best Practices
 
 !!! tip "Optimization Tips"
-    1. **Always test quantized models** - Verify accuracy on validation set after quantization
-    2. **Profile on target device** - Actual performance may vary from estimates
-    3. **Simplify architecture** - Simpler models deploy better to edge devices
-    4. **Use standard layers** - Some exotic layers may not convert well to TFLite
-    5. **Batch size = 1** - Edge devices typically process one sample at a time
+    1. **Use real calibration data**: 100–200 typical inputs from your validation set.
+    2. **Check accuracy after quantization** with `Evaluator.from_tflite`.
+    3. **Prefer standard layers**: Conv/Linear/ReLU/pooling convert and run everywhere;
+       GELU, LayerNorm and attention may not run on TFLite Micro.
+    4. **Batch size = 1** for microcontrollers.
+    5. **Profile on the target device**: latency estimates are rough.
 
 !!! warning "Common Issues"
-    - **Unsupported operations**: Some PyTorch ops don't have TFLite equivalents
-    - **Dynamic shapes**: TFLite prefers fixed input shapes
-    - **Custom layers**: May need manual conversion or replacement
-    - **Memory constraints**: Always check device specs before deploying
+    - **Unsupported operations**: run `check_ops` first.
+    - **Dynamic shapes**: TFLite prefers fixed input shapes.
+    - **Memory**: check `fits_flash` / `fits_ram` before flashing.
 
 ---
 
 ## API Reference
-
-For detailed API documentation, see:
 
 - [Exporter API](api/exporter.md)

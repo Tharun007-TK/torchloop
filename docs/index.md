@@ -32,7 +32,7 @@ You write the same PyTorch training loop in every project. Same checkpoint logic
 | **Evaluator** | Classification report, confusion matrix, per-class F1 |
 | **Callbacks** | W&B and MLflow logging hooks |
 | **Exporter** | PyTorch → ONNX → TFLite |
-| **Edge** | Deployment utilities and FLOPs estimation |
+| **Edge** | Full-int8 TFLite for microcontrollers, C headers, op checks, FLOPs/RAM estimation |
 
 [Learn more about Export & Edge Deployment →](export-and-edge.md){ .md-button }
 
@@ -52,7 +52,7 @@ trainer = Trainer(
     criterion=criterion,
     device="cuda",
     scheduler=scheduler,
-    amp=True,
+    use_amp=True,
     patience=10,
 )
 
@@ -69,35 +69,13 @@ fig.savefig("confusion_matrix.png")
 
 ## Install
 
-=== "Basic"
+```bash
+pip install torchloop
+```
 
-    ```bash
-    pip install torchloop
-    ```
-
-=== "With Logging"
-
-    ```bash
-    pip install torchloop[logging]
-    ```
-
-=== "With Export"
-
-    ```bash
-    pip install torchloop[export]
-    ```
-
-=== "With Edge"
-
-    ```bash
-    pip install torchloop[edge]
-    ```
-
-=== "Everything"
-
-    ```bash
-    pip install torchloop[all]
-    ```
+One install covers training, evaluation, export and edge deployment. See
+[Installation](installation.md) for Python-version notes, the optional
+`[tensorflow]` and `[logging]` extras, and use-case imports.
 
 ---
 
@@ -118,5 +96,6 @@ fig.savefig("confusion_matrix.png")
 - [x] `v0.2.0` — LR scheduler support, mixed precision (AMP)
 - [x] `v0.2.1` — Gradient accumulation + callbacks
 - [x] `v0.2.2` — Edge submodule
-- [ ] `v0.3.0` — W&B / MLflow hooks + CoreML export
-- [ ] `v0.3.1` — Model pruning utilities
+- [x] `v0.3.0` — W&B / MLflow hooks + CoreML export
+- [x] `v0.4.0` — Single install, real full-int8 for microcontrollers, C headers, op checks, `torchloop doctor`
+- [ ] Model pruning utilities

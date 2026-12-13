@@ -4,11 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "torchloop"
-version = "0.3.0"
+version = "0.4.0"
 description = "Lightweight PyTorch utility library for training, evaluation, and TFLite export — without the framework lock-in."
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
   { name = "Tharun Kumar", email = "tharunkumarvmt@gmail.com" }
 ]
@@ -19,52 +19,74 @@ classifiers = [
   "Intended Audience :: Science/Research",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
+# One install brings everything: `pip install torchloop`.
 dependencies = [
-  "torch>=2.0,<2.6",
-  "torchvision>=0.15.0",
+  # core
+  "torch>=2.1",
+  "torchvision>=0.16",
   "scikit-learn>=1.0",
-  "numpy>=1.20",
-  "matplotlib>=3.7.0",
-  "tqdm>=4.65.0",
+  "numpy>=1.24",
+  "matplotlib>=3.7",
+  "tqdm>=4.65",
+  # ONNX / TFLite export
+  "onnx>=1.15",
+  "onnxruntime>=1.16",
+  "onnxscript>=0.2",
+  "ai-edge-litert>=1.2",
+  # onnx2tf 2.x writes .tflite directly (no TensorFlow) but exists only for 3.12+
+  "onnx2tf>=2.0,<3; python_version >= '3.12'",
+  "onnx2tf>=1.26,<2; python_version < '3.12'",
+  "tensorflow>=2.15,<3; python_version < '3.12'",
+  "tf_keras>=2.15,<3; python_version < '3.12'",
+  "onnx-graphsurgeon>=0.5; python_version < '3.12'",
+  "sng4onnx>=1.0; python_version < '3.12'",
+  "onnxsim>=0.4; python_version < '3.12'",
+  "psutil>=5.9; python_version < '3.12'",
+  # iOS / CoreML
+  "coremltools>=8.0; platform_system == 'Darwin'",
 ]
 
 [project.optional-dependencies]
-edge = [
-  "onnx>=1.15",
-  "onnxruntime>=1.16",
-  "tensorflow-lite-runtime>=2.15; platform_system != 'Darwin'",
-  "coremltools>=7.0; platform_system == 'Darwin'",
+# Optional fallback TFLite backend on Python 3.12+ (already installed on 3.10/3.11).
+tensorflow = [
+  "tensorflow>=2.15,<3",
+  "tf_keras>=2.15,<3",
 ]
+# Experiment logging callbacks (MLflowLogger, WandBLogger). Not in the main
+# install: MLflow pulls in a server stack most edge users never need.
 logging = [
-  "wandb>=0.15.0",
-  "mlflow>=2.0.0",
+  "wandb>=0.15",
+  "mlflow>=2.0",
+]
+all = ["torchloop[logging]"]
+# Kept as empty extras so old commands like `pip install torchloop[edge]` still work.
+export = []
+edge = []
+
+[dependency-groups]
+# Contributor tools: `pip install --group dev` (pip>=25.1) or `uv sync`.
+dev = [
+  "pytest>=7.0",
+  "pytest-cov>=4.0",
+  "mypy>=1.0",
+  "ruff>=0.1.0",
+  "torchinfo>=1.8",
 ]
 docs = [
   "mkdocs>=1.5.0",
   "mkdocs-material>=9.0.0",
   "mkdocstrings[python]>=0.24.0",
 ]
-export = [
-  "onnx>=1.14.0",
-  "onnxruntime>=1.15.0",
-  "tensorflow>=2.13.0",   # needed for TFLite conversion
-]
-dev = [
-  "pytest>=7.0",
-  "pytest-cov>=4.0",
-  "black>=23.0",
-  "mypy>=1.0",
-  "torchinfo>=1.8",
-  "ruff>=0.1.0",          # linter + formatter
-  "hatch>=1.7.0",
-]
-all = ["torchloop[export,dev,logging]"]
+
+[project.scripts]
+torchloop = "torchloop.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/Tharun007-TK/torchloop"
@@ -76,7 +98,7 @@ packages = ["src/torchloop"]
 
 [tool.ruff]
 line-length = 88
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]   # pycodestyle + pyflakes + isort
@@ -84,7 +106,8 @@ select = ["E", "F", "I"]   # pycodestyle + pyflakes + isort
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "--cov=src/torchloop --cov-report=term-missing"
+addopts = "--cov=torchloop --cov-report=term-missing"
+markers = ["slow: real model conversions (deselect with -m 'not slow')"]
 filterwarnings = [
   "ignore:AMP requested on non-CUDA.*:UserWarning",
   "ignore::DeprecationWarning",

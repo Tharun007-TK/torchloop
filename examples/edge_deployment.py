@@ -6,7 +6,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from torchloop import EarlyStopping, Trainer
+from torchloop import Trainer
 from torchloop.edge import deploy_to_edge, estimate_model
 
 
@@ -42,25 +42,26 @@ def main() -> None:
         device="cpu",
         use_amp=False,
         accumulate_steps=1,
+        patience=3,  # early stopping
     )
-    trainer.add_callback(EarlyStopping(patience=3))
     trainer.fit(loader, loader, epochs=10)
 
-    stats = estimate_model(model, (1, 3, 32, 32), target_device="esp32")
+    stats = estimate_model(model, (1, 3, 32, 32), target_device="esp32", dtype="int8")
     print("ESP32 estimate")
     print(f"Params: {stats['params']:,}")
     print(f"RAM: {stats['estimated_ram_mb']:.2f} MB")
-    print(f"Latency: {stats['estimated_latency_ms']:.2f} ms")
+    print(f"Latency (rough): {stats['estimated_latency_ms']:.2f} ms")
 
-    deploy_to_edge(
+    result = deploy_to_edge(
         model,
         target="esp32",
         input_shape=(1, 3, 32, 32),
         output_path="model_esp32.tflite",
-        quantize=True,
-        quantize_type="int8",
+        calibration_data=x_data,  # real samples -> full int8 for TFLite Micro
     )
-    print("Export complete: model_esp32.tflite")
+    print(f"Export complete: {result['artifact_path']} + {result['header_path']}")
+    print(f"Error vs PyTorch: {result['relative_error']:.2%}")
+    print(f"Tensor arena: {result['tensor_arena_bytes']} bytes")
 
 
 if __name__ == "__main__":

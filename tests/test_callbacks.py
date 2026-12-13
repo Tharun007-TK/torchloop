@@ -35,20 +35,16 @@ def test_callback_base_methods_are_noop() -> None:
 def test_wandb_logger_raises_if_not_installed(monkeypatch: pytest.MonkeyPatch) -> None:
     """Raise ImportError when wandb is unavailable at runtime."""
     monkeypatch.setitem(sys.modules, "wandb", None)
-    logger = WandBLogger(project="proj")
-
-    with pytest.raises(ImportError, match="wandb is required"):
-        logger.on_train_begin({"train": True})
+    with pytest.raises(ImportError, match=r"WandBLogger needs wandb: pip install"):
+        WandBLogger(project="proj")
 
 
 
 def test_mlflow_logger_raises_if_not_installed(monkeypatch: pytest.MonkeyPatch) -> None:
     """Raise ImportError when mlflow is unavailable at runtime."""
     monkeypatch.setitem(sys.modules, "mlflow", None)
-    logger = MLflowLogger(experiment_name="exp")
-
-    with pytest.raises(ImportError, match="mlflow is required"):
-        logger.on_train_begin({"train": True})
+    with pytest.raises(ImportError, match=r"torchloop\[logging\]"):
+        MLflowLogger(experiment_name="exp")
 
 
 
@@ -96,3 +92,35 @@ def test_trainer_calls_on_epoch_end() -> None:
     trainer.fit(_make_loader(), _make_loader(), epochs=3)
 
     assert callback.epochs == [1, 2, 3]
+
+
+def test_loggers_import_library_once_and_use_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The library is imported in __init__ and reused by every hook."""
+    import types
+
+    calls: list[str] = []
+    fake_mlflow = types.SimpleNamespace(
+        set_tracking_uri=lambda uri: calls.append(f"uri:{uri}"),
+        set_experiment=lambda name: calls.append(f"exp:{name}"),
+        start_run=lambda run_name=None: calls.append("start"),
+        log_metrics=lambda metrics, step: calls.append(f"log:{step}"),
+        end_run=lambda: calls.append("end"),
+    )
+    fake_wandb = types.SimpleNamespace(
+        init=lambda **kw: calls.append("w-init"),
+        log=lambda logs, step: calls.append(f"w-log:{step}"),
+        finish=lambda: calls.append("w-finish"),
+    )
+    monkeypatch.setitem(sys.modules, "mlflow", fake_mlflow)
+    monkeypatch.setitem(sys.modules, "wandb", fake_wandb)
+    loggers = [MLflowLogger("exp", tracking_uri="file:x"), WandBLogger("proj")]
+    monkeypatch.delitem(sys.modules, "mlflow")  # hooks must not re-import
+    monkeypatch.delitem(sys.modules, "wandb")
+
+    model = _make_model()
+    Trainer(model, torch.optim.Adam(model.parameters()), nn.CrossEntropyLoss(),
+            device="cpu", callbacks=loggers).fit(_make_loader(), epochs=1)
+    assert calls == ["uri:file:x", "exp:exp", "start", "w-init", "log:1",
+                     "w-log:1", "end", "w-finish"]
