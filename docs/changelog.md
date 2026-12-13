@@ -6,6 +6,24 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.4.1] - 2026-12-14
+
+Documentation and CI release; no changes to the library code.
+
+### Changed
+- README rewritten to match the documentation site, with links to the live docs
+  (this release publishes it to PyPI).
+- Documentation site redesign: full navigation tree in the sidebar grouped by
+  section, breadcrumbs, an "On this page" column, a card-based landing page,
+  a release banner, light and dark themes, edit-this-page links, footer links and
+  cleaner API reference pages. The docs build now runs in strict mode.
+
+### Added
+- CI: a macOS job that runs the real CoreML export tests (float32, float16,
+  int8 weights and legacy `.mlmodel`), comparing predictions with PyTorch.
+
+---
+
 ## [0.4.0] - 2026-12-13
 
 ### Changed
