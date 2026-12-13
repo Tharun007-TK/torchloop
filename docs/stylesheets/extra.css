@@ -756,3 +756,58 @@
   vertical-align: 0.2em;
   padding: 0.1em 0.45em;
 }
+
+/* ---------- Full-tree sidebar (no tabs) and fixed header title ----------- */
+
+/* Keep the product name in the header; don't swap it for the page title */
+.md-header__title .md-header__topic:first-child {
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.md-header__title .md-header__topic + .md-header__topic {
+  display: none;
+}
+
+/* Sidebar tree: clear spacing between sections */
+.md-sidebar--primary .md-nav--primary > .md-nav__list > .md-nav__item {
+  margin-bottom: 0.15rem;
+}
+
+.md-sidebar--primary .md-nav--primary > .md-nav__list > .md-nav__item--section {
+  margin-top: 0.9rem;
+}
+
+.md-sidebar--primary .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link {
+  margin-top: 0;
+  margin-bottom: 0.15rem;
+}
+
+/* Separate the sidebar from the content like large docs sites */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary .md-sidebar__scrollwrap {
+    border-right: 1px solid var(--tl-border);
+  }
+}
+
+/* Footer: copyright links */
+.md-copyright a {
+  color: var(--tl-muted);
+}
+
+.md-copyright a:hover {
+  color: var(--tl-brand);
+}
+
+.md-copyright__highlight {
+  color: var(--tl-muted);
+}
+
+/* The site name is already in the header; hide the duplicate sidebar title */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary .md-nav--primary > .md-nav__title {
+    display: none;
+  }
+}

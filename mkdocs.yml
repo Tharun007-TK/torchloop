@@ -5,7 +5,12 @@ site_url: https://tharun007-tk.github.io/torchloop/
 repo_url: https://github.com/Tharun007-TK/torchloop
 repo_name: Tharun007-TK/torchloop
 edit_uri: edit/main/docs/
-copyright: Copyright &copy; 2026 Tharun Kumar &middot; MIT License
+copyright: >
+  Copyright &copy; 2026 Tharun Kumar &middot;
+  <a href="https://github.com/Tharun007-TK/torchloop/blob/main/LICENSE">MIT License</a> &middot;
+  <a href="https://pypi.org/project/torchloop/">PyPI</a> &middot;
+  <a href="https://github.com/Tharun007-TK/torchloop/releases">Releases</a> &middot;
+  <a href="https://github.com/Tharun007-TK/torchloop/issues">Report an issue</a>
 
 theme:
   name: material
@@ -48,8 +53,6 @@ theme:
     - navigation.instant.progress
     - navigation.path
     - navigation.sections
-    - navigation.tabs
-    - navigation.tabs.sticky
     - navigation.top
     - navigation.tracking
     - search.highlight
@@ -61,10 +64,13 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/Tharun007-TK/torchloop
+      name: torchloop on GitHub
     - icon: fontawesome/brands/python
       link: https://pypi.org/project/torchloop/
+      name: torchloop on PyPI
     - icon: fontawesome/brands/linkedin
-      link: https://linkedin.com/in/tharun-kumar-p
+      link: https://www.linkedin.com/in/tharunkumar-mldev
+      name: Tharun Kumar on LinkedIn
   generator: false
 
 extra_css:
@@ -114,7 +120,7 @@ markdown_extensions:
       title: On this page
 
 nav:
-  - Home: index.md
+  - Overview: index.md
   - Get started:
       - Installation: installation.md
       - Quickstart: getting-started.md
