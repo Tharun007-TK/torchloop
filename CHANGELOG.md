@@ -6,6 +6,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- CI: a macOS job that runs the real CoreML export tests (float32, float16,
+  int8 weights and legacy `.mlmodel`), comparing predictions with PyTorch.
+
+---
+
 ## [0.4.0] - 2026-12-13
 
 ### Changed

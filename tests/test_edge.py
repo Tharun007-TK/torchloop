@@ -237,15 +237,63 @@ def test_convert_to_coreml_mlmodel_uses_neuralnetwork(monkeypatch, tmp_path: Pat
     assert log["saved"] == str(out)
 
 
-@pytest.mark.skipif(sys.platform != "darwin", reason="coremltools needs macOS")
-def test_real_coreml_export(tmp_path: Path):
+needs_coreml = pytest.mark.skipif(
+    sys.platform != "darwin" or importlib.util.find_spec("coremltools") is None,
+    reason="coremltools runs on macOS only",
+)
+
+
+def _coreml_relative_error(path: Path, model: nn.Module) -> float:
+    """Run the saved CoreML model and compare it with PyTorch."""
+    import coremltools as ct
+    import numpy as np
+
+    x = torch.randn(1, 3, 32, 32)
+    with torch.no_grad():
+        want = model.eval()(x).numpy()
+    pred = ct.models.MLModel(str(path)).predict({"input": x.numpy()})
+    got = np.asarray(next(iter(pred.values())), dtype=np.float32).reshape(want.shape)
+    return float(np.max(np.abs(got - want)) / np.max(np.abs(want)))
+
+
+@needs_coreml
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("quantize", "qtype", "applied", "tolerance"),
+    [
+        (False, "int8", "float32", 1e-3),
+        (True, "float16", "float16", 2e-2),
+        (True, "int8", "int8_weights", 1e-1),
+    ],
+)
+def test_real_coreml_mlpackage(tmp_path: Path, quantize, qtype, applied, tolerance):
+    torch.manual_seed(0)
+    model = SimpleNet().train()
     out = tmp_path / "m.mlpackage"
     result = deploy_to_edge(
-        SimpleNet(), "ios", (1, 3, 32, 32), str(out), quantize=False
+        model, "ios", (1, 3, 32, 32), str(out),
+        quantize=quantize, quantize_type=qtype,
     )
-    assert out.is_dir()
-    assert (out / "Manifest.json").exists()
+    assert out.is_dir() and (out / "Manifest.json").exists()
+    assert result["quantization"] == applied
+    assert result["quantized"] is (applied != "float32")
     assert result["size_mb"] > 0
+    assert model.training is True  # model left as it was
+    # no ONNX for ios: only the package and its model card
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["m.json", "m.mlpackage"]
+    assert _coreml_relative_error(out, model) < tolerance
+
+
+@needs_coreml
+@pytest.mark.slow
+def test_real_coreml_legacy_mlmodel(tmp_path: Path):
+    torch.manual_seed(0)
+    model = SimpleNet()
+    out = tmp_path / "m.mlmodel"
+    result = deploy_to_edge(model, "ios", (1, 3, 32, 32), str(out), quantize=False)
+    assert out.is_file()
+    assert result["quantization"] == "float32"
+    assert _coreml_relative_error(out, model) < 1e-3
 
 
 def test_deploy_to_edge_rejects_invalid_target(tmp_path: Path):
