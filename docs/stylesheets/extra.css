@@ -1,575 +1,758 @@
-/* ============================================
-   Global Base Font Size - Ensures Consistency Across All Pages
-   ============================================ */
-:root {
-  font-size: 16px !important; /* Base 16px for rem calculations */
+/* ==========================================================================
+   torchloop docs theme
+   A neutral, content-first documentation look (white header, tab bar,
+   sectioned sidebar, "On this page" column), built on Material for MkDocs.
+   ========================================================================== */
+
+/* ---------- Design tokens ------------------------------------------------ */
+
+:root,
+[data-md-color-scheme="default"] {
+  --tl-brand: #2160e0;
+  --tl-brand-strong: #1a4fbd;
+  --tl-brand-soft: #eaf1fe;
+  --tl-heading: #0b1220;
+  --tl-text: #2b3340;
+  --tl-muted: #5b6472;
+  --tl-border: #e3e6eb;
+  --tl-border-strong: #cfd4dc;
+  --tl-surface: #ffffff;
+  --tl-subtle: #f6f7f9;
+  --tl-code-bg: #f6f8fa;
+  --tl-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --tl-shadow-hover: 0 6px 16px rgba(16, 24, 40, 0.08);
+
+  --md-primary-fg-color: var(--tl-brand);
+  --md-primary-fg-color--light: #5a8bf0;
+  --md-primary-fg-color--dark: var(--tl-brand-strong);
+  --md-accent-fg-color: var(--tl-brand-strong);
+  --md-accent-fg-color--transparent: var(--tl-brand-soft);
+  --md-default-bg-color: var(--tl-surface);
+  --md-default-fg-color: var(--tl-text);
+  --md-default-fg-color--light: var(--tl-muted);
+  --md-default-fg-color--lighter: #8a92a0;
+  --md-default-fg-color--lightest: var(--tl-border);
+  --md-typeset-color: var(--tl-text);
+  --md-typeset-a-color: var(--tl-brand);
+  --md-code-bg-color: var(--tl-code-bg);
+  --md-code-fg-color: #24292f;
+  --md-footer-bg-color: var(--tl-subtle);
+  --md-footer-bg-color--dark: #eef0f3;
+  --md-footer-fg-color: var(--tl-text);
+  --md-footer-fg-color--light: var(--tl-muted);
+  --md-footer-fg-color--lighter: #8a92a0;
 }
 
-html {
-  font-size: 16px !important;
+[data-md-color-scheme="slate"] {
+  --tl-brand: #6ea0ff;
+  --tl-brand-strong: #8fb5ff;
+  --tl-brand-soft: rgba(110, 160, 255, 0.12);
+  --tl-heading: #f0f3f6;
+  --tl-text: #c9d1d9;
+  --tl-muted: #8b949e;
+  --tl-border: #262f3a;
+  --tl-border-strong: #364150;
+  --tl-surface: #0f1419;
+  --tl-subtle: #151b22;
+  --tl-code-bg: #161c24;
+  --tl-shadow: none;
+  --tl-shadow-hover: 0 6px 16px rgba(0, 0, 0, 0.35);
+
+  --md-hue: 215;
+  --md-default-bg-color: var(--tl-surface);
+  --md-default-fg-color: var(--tl-text);
+  --md-default-fg-color--light: var(--tl-muted);
+  --md-default-fg-color--lightest: var(--tl-border);
+  --md-typeset-color: var(--tl-text);
+  --md-typeset-a-color: var(--tl-brand);
+  --md-code-bg-color: var(--tl-code-bg);
+  --md-code-fg-color: #d6dde5;
+  --md-footer-bg-color: var(--tl-subtle);
+  --md-footer-bg-color--dark: #10151b;
+  --md-footer-fg-color: var(--tl-text);
 }
 
-body {
-  font-size: 0.9375rem !important; /* 15px base text */
-  line-height: 1.6 !important;
+/* ---------- Layout ------------------------------------------------------- */
+
+.md-grid {
+  max-width: 88rem;
 }
 
-/* Force consistent content width and padding across all pages */
 .md-main__inner {
-  max-width: 100% !important;
+  margin-top: 0;
 }
 
 .md-content__inner {
-  padding-top: 1.5rem !important;
-  padding-bottom: 3rem !important;
+  margin-left: 1.6rem;
+  margin-right: 1.6rem;
+  padding-top: 0.6rem;
+  padding-bottom: 2.5rem;
 }
 
-/* ============================================
-   Hero Section - Full Width Dark Banner
-   ============================================ */
-.hero-section {
-  width: 100vw;
-  position: relative;
-  left: 50%;
-  right: 50%;
-  margin-left: -50vw;
-  margin-right: -50vw;
-  margin-top: -2rem;
-  margin-bottom: 3rem;
-  padding: 4rem 2rem;
+@media screen and (min-width: 76.25em) {
+  .md-content {
+    max-width: 52rem;
+  }
+}
+
+/* ---------- Announcement bar --------------------------------------------- */
+
+.md-banner {
+  background: var(--tl-heading);
+  color: #ffffff;
+  font-size: 0.68rem;
+}
+
+[data-md-color-scheme="slate"] .md-banner {
+  background: #1b2430;
+}
+
+.tl-announce {
   text-align: center;
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
-  color: #ffffff;
 }
 
-[data-md-color-scheme="default"] .hero-section {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-}
-
-.hero-section h1 {
-  font-family: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 2rem; /* 32px - Smaller PyPI hero size */
-  font-weight: 700;
-  line-height: 1.2;
-  margin: 0 auto 0.875rem;
-  max-width: 800px;
-  color: #ffffff;
-}
-
-.hero-section p {
-  font-size: 0.9375rem; /* 15px - Smaller PyPI body size */
-  line-height: 1.6;
-  margin: 0 auto 1.75rem;
-  max-width: 700px;
-  color: rgba(255, 255, 255, 0.9);
-  font-weight: 400;
-}
-
-.hero-section .md-button {
-  margin: 0.5rem;
-  padding: 0.75rem 2rem;
+.tl-announce a {
+  color: #9cc0ff;
   font-weight: 600;
-  border-radius: 6px;
-  transition: all 0.2s ease;
+  margin-left: 0.4rem;
+  text-decoration: none;
 }
 
-.hero-section .md-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+.tl-announce a:hover {
+  text-decoration: underline;
 }
 
-@media screen and (max-width: 768px) {
-  .hero-section {
-    padding: 2.5rem 1.25rem;
-  }
-
-  .hero-section h1 {
-    font-size: 1.5rem; /* 24px - Mobile PyPI hero */
-  }
-
-  .hero-section p {
-    font-size: 0.875rem; /* 14px - Mobile body */
-  }
-
-  .hero-section .md-button {
-    display: block;
-    margin: 0.625rem auto;
-    max-width: 280px;
-    font-size: 0.875rem;
-  }
+.tl-announce code {
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  padding: 0 0.3em;
+  border-radius: 3px;
+  font-size: 0.95em;
 }
 
-/* ============================================
-   Typography Enhancements - PyPI Style (ALL pages)
-   ============================================ */
-.md-typeset h1,
-.md-typeset h2,
-.md-typeset h3,
-.md-typeset h4,
-.md-typeset h5,
-.md-typeset h6,
-.md-content h1,
-.md-content h2,
-.md-content h3,
-.md-content h4,
-.md-content h5,
-.md-content h6,
-article h1,
-article h2,
-article h3,
-article h4,
-article h5,
-article h6 {
-  font-family:
-    "Roboto",
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.01em !important;
+/* ---------- Header and tab bar ------------------------------------------- */
+
+.md-header {
+  background: var(--tl-surface);
+  color: var(--tl-heading);
+  box-shadow: none;
+  border-bottom: 1px solid var(--tl-border);
 }
 
-/* Body text font family - ALL pages */
-.md-typeset,
-.md-typeset p,
-.md-typeset li,
-.md-content,
-.md-content p,
-.md-content li,
-article,
-article p,
-article li {
-  font-family:
-    "Roboto",
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif !important;
+.md-header--shadow {
+  box-shadow: none;
 }
 
-/* Font sizes are defined in the Font hierarchy section below with !important flags */
-
-/* ============================================
-   Code Block Enhancements - PyPI Style (ALL pages)
-   ============================================ */
-.md-typeset code,
-.md-content code,
-article code {
-  font-family: "Roboto Mono", "Consolas", "Monaco", monospace !important;
-  font-size: 0.8125rem !important; /* 13px - PyPI inline code */
-  padding: 0.2em 0.4em !important;
-  border-radius: 3px !important;
-}
-
-.md-typeset pre code,
-.md-content pre code,
-article pre code {
-  font-size: 0.8125rem !important; /* 13px - PyPI code block */
-  line-height: 1.5 !important;
-  padding: 0 !important;
-}
-
-.md-typeset .highlight pre {
-  padding: 1.25rem;
-  border-radius: 8px;
-  background-color: #1e293b;
-}
-
-[data-md-color-scheme="default"] .md-typeset .highlight pre {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-}
-
-/* ============================================
-   Navigation Sidebar Refinements
-   ============================================ */
-.md-nav__item {
-  line-height: 1.4;
-}
-
-.md-nav__link--active {
-  font-weight: 600;
-  color: var(--md-accent-fg-color);
-}
-
-.md-nav__link:hover {
-  color: var(--md-accent-fg-color);
-}
-
-/* ============================================
-   Table Styling - PyPI Style (ALL pages)
-   ============================================ */
-.md-typeset table:not([class]),
-.md-content table:not([class]),
-article table:not([class]) {
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid var(--md-default-fg-color--lightest);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  font-size: 0.8125rem !important; /* 13px - PyPI table text */
-  margin-bottom: 1rem !important;
-  width: 100% !important;
-}
-
-.md-typeset table:not([class]) th,
-.md-content table:not([class]) th,
-article table:not([class]) th {
-  background-color: var(--md-default-fg-color--lightest);
-  font-weight: 600 !important;
-  text-align: left;
-  padding: 0.625rem 0.875rem !important;
-  font-size: 0.8125rem !important; /* 13px */
-}
-
-.md-typeset table:not([class]) td,
-.md-content table:not([class]) td,
-article table:not([class]) td {
-  padding: 0.625rem 0.875rem !important;
-  border-top: 1px solid var(--md-default-fg-color--lightest);
-  font-size: 0.8125rem !important; /* 13px */
-}
-
-.md-typeset table:not([class]) tbody tr:nth-child(even) {
-  background-color: rgba(0, 0, 0, 0.02);
-}
-
-[data-md-color-scheme="slate"]
-  .md-typeset
-  table:not([class])
-  tbody
-  tr:nth-child(even) {
-  background-color: rgba(255, 255, 255, 0.02);
-}
-
-/* ============================================
-   Admonitions (ALL pages)
-   ============================================ */
-.md-typeset .admonition,
-.md-content .admonition,
-article .admonition {
-  border-radius: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  border-left: 4px solid var(--md-accent-fg-color);
-  font-size: 0.9375rem !important; /* 15px */
-  margin-bottom: 1rem !important;
-}
-
-.md-typeset .admonition-title,
-.md-content .admonition-title,
-article .admonition-title {
-  font-weight: 600 !important;
-  padding-left: 2.5rem !important;
-  font-size: 0.9375rem !important; /* 15px */
-}
-
-.md-typeset .admonition p,
-.md-content .admonition p,
-article .admonition p {
-  font-size: 0.9375rem !important; /* 15px */
-  margin-bottom: 0.5rem !important;
-}
-
-.md-typeset .admonition li,
-.md-content .admonition li,
-article .admonition li {
-  font-size: 0.9375rem !important; /* 15px */
-}
-
-/* ============================================
-   Footer Adjustments
-   ============================================ */
-.md-footer-meta__inner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.md-footer-meta .md-copyright {
-  display: none;
-}
-
-/* ============================================
-   Smooth Scrolling & Misc
-   ============================================ */
-html {
-  scroll-behavior: smooth;
-}
-
-.md-typeset a {
-  transition: color 0.15s ease;
-}
-
-.md-typeset hr {
-  border: none;
-  border-top: 1px solid var(--md-default-fg-color--lightest);
-  margin: 2.5rem 0;
-}
-
-/* Hide keyboard shortcuts modal/overlay if accidentally visible */
-.md-dialog,
-[data-md-component="dialog"],
-.md-typeset kbd,
-button[data-md-component="skip"] {
-  display: none !important;
-}
-
-/* ============================================
-   Custom Primary Color — Override Purple
-   ============================================ */
-:root {
-  --md-primary-fg-color: #0f172a;
-  --md-primary-fg-color--light: #1e293b;
-  --md-primary-fg-color--dark: #020617;
-  --md-primary-bg-color: #ffffff;
-  --md-primary-bg-color--light: #f8fafc;
-}
-
-/* Force navbar text white */
-.md-header,
-.md-tabs {
-  background-color: #0f172a;
-  color: #ffffff;
-}
-
-.md-tabs__link,
 .md-header__title {
-  color: #ffffff !important;
-}
-
-/* Hero font fix - PyPI Style */
-.hero-section h1 {
-  font-family: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif !important;
-  font-size: 2rem; /* 32px - Smaller hero */
   font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.02em;
-}
-
-[data-md-color-scheme="slate"] .hero-section h1 {
-  color: #f8fafc;
-}
-
-/* Fix hero background for light mode */
-[data-md-color-scheme="default"] .hero-section {
-  background: #f1f5f9;
-}
-
-/* ============================================
-   Font hierarchy - PyPI Style (Smaller)
-   IMPORTANT: Applied globally to ALL pages
-   ============================================ */
-   
-/* Set base font size for entire content area - ALL PAGES */
-.md-content,
-.md-content__inner,
-.md-typeset,
-article.md-content__inner {
-  font-size: 0.9375rem !important; /* 15px base */
-}
-
-/* Headings - Consistent across ALL pages */
-.md-typeset h1,
-.md-content h1,
-article h1 {
-  font-size: 1.75rem !important; /* 28px - PyPI project title */
-  font-weight: 600 !important;
-  letter-spacing: -0.01em !important;
-  color: #0f172a;
-  margin-bottom: 0.75rem !important;
-  margin-top: 0 !important;
-  line-height: 1.3 !important;
-}
-
-.md-typeset h2,
-.md-content h2,
-article h2 {
-  font-size: 1.375rem !important; /* 22px - PyPI section heading */
-  font-weight: 600 !important;
-  letter-spacing: -0.01em !important;
-  color: #1e293b;
-  border-bottom: 1px solid #e2e8f0 !important;
-  padding-bottom: 0.4rem !important;
-  margin-top: 1.75rem !important;
-  margin-bottom: 0.75rem !important;
-  line-height: 1.3 !important;
-}
-
-.md-typeset h3,
-.md-content h3,
-article h3 {
-  font-size: 1.125rem !important; /* 18px - PyPI subsection heading */
-  font-weight: 600 !important;
-  color: #334155;
-  margin-top: 1.25rem !important;
-  margin-bottom: 0.625rem !important;
-  line-height: 1.4 !important;
-}
-
-.md-typeset h4,
-.md-content h4,
-article h4 {
-  font-size: 1rem !important; /* 16px */
-  font-weight: 600 !important;
-  color: #475569;
-  margin-top: 1rem !important;
-  margin-bottom: 0.5rem !important;
-  line-height: 1.4 !important;
-}
-
-.md-typeset h5,
-.md-content h5,
-article h5 {
-  font-size: 0.9375rem !important; /* 15px */
-  font-weight: 600 !important;
-  color: #475569;
-  margin-top: 1rem !important;
-  margin-bottom: 0.5rem !important;
-  line-height: 1.4 !important;
-}
-
-.md-typeset h6,
-.md-content h6,
-article h6 {
-  font-size: 0.875rem !important; /* 14px */
-  font-weight: 600 !important;
-  color: #64748b;
-  margin-top: 0.875rem !important;
-  margin-bottom: 0.5rem !important;
-  line-height: 1.4 !important;
-}
-
-/* Paragraphs and text - ALL pages */
-.md-typeset p,
-.md-content p,
-article p,
-.md-typeset div,
-.md-content div {
-  font-size: 0.9375rem !important; /* 15px - PyPI body text */
-  line-height: 1.6 !important;
-  color: #475569;
-  font-weight: 400 !important;
-  margin-bottom: 1rem;
-}
-
-/* Lists - ALL pages */
-.md-typeset ul,
-.md-typeset ol,
-.md-content ul,
-.md-content ol,
-article ul,
-article ol {
-  font-size: 0.9375rem !important; /* 15px */
-  line-height: 1.6 !important;
-  margin-bottom: 1rem !important;
-}
-
-.md-typeset li,
-.md-content li,
-article li,
-.md-typeset ul li,
-.md-typeset ol li,
-.md-content ul li,
-.md-content ol li {
-  margin-bottom: 0.4rem !important;
-  font-size: 0.9375rem !important; /* 15px */
-  line-height: 1.6 !important;
-}
-
-/* Code blocks - ALL pages */
-.md-typeset pre,
-.md-typeset pre code,
-.md-content pre,
-.md-content pre code,
-article pre,
-article pre code {
-  font-size: 0.8125rem !important; /* 13px */
-  line-height: 1.5 !important;
-}
-
-/* Inline code - ALL pages */
-.md-typeset code,
-.md-content code,
-article code {
-  font-size: 0.8125rem !important; /* 13px */
-}
-
-/* ============================================
-   Navigation Font Size Hierarchy - PyPI Style
-   ============================================ */
-
-/* Top navbar tabs */
-.md-tabs__link {
-  font-size: 0.8125rem; /* 13px - PyPI navigation (smaller) */
-  font-weight: 500;
-  letter-spacing: 0.01em;
-}
-
-/* Sidebar nav — top level */
-.md-nav--primary .md-nav__link {
-  font-size: 0.8125rem; /* 13px */
-  font-weight: 500;
-}
-
-/* Sidebar nav — section titles */
-.md-nav__title {
-  font-size: 0.8125rem; /* 13px */
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-/* Sidebar nav — nested items */
-.md-nav--secondary .md-nav__link {
-  font-size: 0.8125rem; /* 13px */
-  font-weight: 400;
-}
-
-/* Sidebar nav — active item */
-.md-nav__link--active {
-  font-size: 0.8125rem; /* 13px */
-  font-weight: 600;
-}
-
-/* Header title */
-.md-header__title {
-  font-size: 0.9375rem; /* 15px - PyPI header (smaller) */
-  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-/* Dark mode colors - consistent across ALL pages */
-[data-md-color-scheme="slate"] .md-typeset h1,
-[data-md-color-scheme="slate"] .md-content h1,
-[data-md-color-scheme="slate"] article h1 { 
-  color: #f1f5f9 !important; 
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  height: 1.5rem;
+  width: auto;
 }
 
-[data-md-color-scheme="slate"] .md-typeset h2,
-[data-md-color-scheme="slate"] .md-content h2,
-[data-md-color-scheme="slate"] article h2 { 
-  color: #e2e8f0 !important;
-  border-bottom-color: #334155 !important;
+.md-header__source {
+  color: var(--tl-muted);
 }
 
-[data-md-color-scheme="slate"] .md-typeset h3,
-[data-md-color-scheme="slate"] .md-content h3,
-[data-md-color-scheme="slate"] article h3 { 
-  color: #cbd5e1 !important; 
+.md-tabs {
+  background: var(--tl-surface);
+  color: var(--tl-muted);
+  border-bottom: 1px solid var(--tl-border);
 }
 
-[data-md-color-scheme="slate"] .md-typeset h4,
-[data-md-color-scheme="slate"] .md-content h4,
-[data-md-color-scheme="slate"] article h4 { 
-  color: #94a3b8 !important; 
+.md-tabs__link {
+  font-size: 0.72rem;
+  font-weight: 500;
+  opacity: 1;
+  color: var(--tl-muted);
+  margin-top: 0.55rem;
 }
 
-[data-md-color-scheme="slate"] .md-typeset p,
-[data-md-color-scheme="slate"] .md-content p,
-[data-md-color-scheme="slate"] article p { 
-  color: #94a3b8 !important; 
+.md-tabs__item {
+  height: 2.6rem;
 }
 
-[data-md-color-scheme="slate"] .md-typeset li,
-[data-md-color-scheme="slate"] .md-content li,
-[data-md-color-scheme="slate"] article li { 
-  color: #94a3b8 !important; 
+.md-tabs__link:hover {
+  color: var(--tl-heading);
+}
+
+.md-tabs__item--active .md-tabs__link {
+  color: var(--tl-heading);
+  font-weight: 600;
+}
+
+.md-tabs__item--active {
+  box-shadow: inset 0 -2px 0 var(--tl-brand);
+}
+
+/* Search box */
+.md-search__form {
+  background: var(--tl-subtle);
+  border: 1px solid var(--tl-border);
+  border-radius: 6px;
+  height: 1.9rem;
+}
+
+.md-search__form:hover {
+  background: var(--tl-surface);
+  border-color: var(--tl-border-strong);
+}
+
+.md-search__input {
+  font-size: 0.72rem;
+  color: var(--tl-text);
+}
+
+.md-search__input::placeholder,
+.md-search__icon {
+  color: var(--tl-muted);
+}
+
+[data-md-toggle="search"]:checked ~ .md-header .md-search__form {
+  border-radius: 6px 6px 0 0;
+}
+
+/* ---------- Left navigation ---------------------------------------------- */
+
+.md-sidebar--primary .md-nav {
+  font-size: 0.7rem;
+}
+
+.md-nav__title {
+  color: var(--tl-muted);
+}
+
+/* Section headings ("GET STARTED", "API REFERENCE") */
+.md-nav--primary .md-nav__item--section > .md-nav__link {
+  color: var(--tl-muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-top: 1.1em;
+}
+
+.md-nav--primary .md-nav__link {
+  color: var(--tl-text);
+  border-radius: 5px;
+  padding: 0.28rem 0.5rem;
+  margin-top: 0.1rem;
+}
+
+.md-nav--primary .md-nav__item--section > .md-nav > .md-nav__list {
+  margin-left: 0;
+}
+
+.md-nav--primary .md-nav__link:hover {
+  color: var(--tl-heading);
+  background: var(--tl-subtle);
+}
+
+.md-nav--primary .md-nav__link--active,
+.md-nav--primary .md-nav__item--active > .md-nav__link:not(.md-nav__container) {
+  color: var(--tl-brand);
+  background: var(--tl-brand-soft);
+  font-weight: 600;
+}
+
+.md-nav--primary .md-nav__item--section > .md-nav__link.md-nav__link--active {
+  background: none;
+}
+
+/* ---------- Right "On this page" ----------------------------------------- */
+
+.md-sidebar--secondary .md-nav__title {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tl-muted);
+  background: none;
+  box-shadow: none;
+}
+
+.md-sidebar--secondary .md-nav {
+  font-size: 0.68rem;
+  border-left: 1px solid var(--tl-border);
+}
+
+.md-sidebar--secondary .md-nav__link {
+  color: var(--tl-muted);
+  margin-top: 0.4em;
+}
+
+.md-sidebar--secondary .md-nav__link:hover {
+  color: var(--tl-heading);
+}
+
+.md-sidebar--secondary .md-nav__link--active {
+  color: var(--tl-brand);
+  font-weight: 600;
+}
+
+/* ---------- Breadcrumbs -------------------------------------------------- */
+
+.md-path {
+  font-size: 0.66rem;
+  margin: 0.6rem 1.6rem 0;
+}
+
+.md-path__link {
+  color: var(--tl-muted);
+}
+
+.md-path__link:hover {
+  color: var(--tl-brand);
+}
+
+/* ---------- Typography --------------------------------------------------- */
+
+.md-typeset {
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--tl-text);
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4 {
+  color: var(--tl-heading);
+  letter-spacing: -0.015em;
+}
+
+.md-typeset h1 {
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0.2em 0 0.6em;
+}
+
+.md-typeset h2 {
+  font-size: 1.4em;
+  font-weight: 650;
+  line-height: 1.3;
+  margin: 2.2em 0 0.7em;
+}
+
+.md-typeset h3 {
+  font-size: 1.12em;
+  font-weight: 650;
+  margin: 1.8em 0 0.6em;
+}
+
+.md-typeset h4 {
+  font-size: 1em;
+  font-weight: 650;
+}
+
+.md-typeset a {
+  text-decoration: none;
+}
+
+.md-typeset a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.md-typeset .headerlink {
+  color: var(--tl-border-strong);
+}
+
+.md-typeset hr {
+  border-bottom: 1px solid var(--tl-border);
+  margin: 2.2em 0;
+}
+
+/* Lead paragraph under a page title */
+.md-typeset .tl-lead {
+  font-size: 1.12em;
+  line-height: 1.6;
+  color: var(--tl-muted);
+  max-width: 44rem;
+  margin-bottom: 1.4em;
+}
+
+/* Edit / view source buttons */
+.md-content__button {
+  color: var(--tl-muted);
+}
+
+.md-content__button:hover {
+  color: var(--tl-brand);
+}
+
+/* ---------- Buttons ------------------------------------------------------ */
+
+.md-typeset .md-button {
+  border-radius: 6px;
+  border-width: 1px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.5em 1.2em;
+  color: var(--tl-heading);
+  border-color: var(--tl-border-strong);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.md-typeset .md-button:hover {
+  background: var(--tl-subtle);
+  border-color: var(--tl-border-strong);
+  color: var(--tl-heading);
+  text-decoration: none;
+}
+
+.md-typeset .md-button--primary {
+  background: var(--tl-brand);
+  border-color: var(--tl-brand);
+  color: #ffffff;
+}
+
+.md-typeset .md-button--primary:hover {
+  background: var(--tl-brand-strong);
+  border-color: var(--tl-brand-strong);
+  color: #ffffff;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary,
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary:hover {
+  color: #0b1220;
+}
+
+/* ---------- Code --------------------------------------------------------- */
+
+.md-typeset code {
+  border-radius: 4px;
+  font-size: 0.84em;
+}
+
+.md-typeset :not(pre) > code {
+  background: var(--tl-code-bg);
+  border: 1px solid var(--tl-border);
+  color: var(--tl-heading);
+  padding: 0.05em 0.35em;
+}
+
+.md-typeset pre > code {
+  font-size: 0.78em;
+  line-height: 1.6;
+}
+
+.md-typeset .highlight,
+.md-typeset pre {
+  border-radius: 8px;
+}
+
+.md-typeset div.highlight,
+.md-typeset .highlighttable {
+  border: 1px solid var(--tl-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.md-typeset .md-clipboard {
+  color: var(--tl-muted);
+}
+
+/* Content tabs (e.g. Train / Evaluate / Deploy) */
+.md-typeset .tabbed-set {
+  border: 1px solid var(--tl-border);
+  border-radius: 8px;
+  padding: 0 0.9rem 0.2rem;
+}
+
+.md-typeset .tabbed-labels > label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--tl-muted);
+}
+
+.md-typeset .tabbed-labels > label:hover {
+  color: var(--tl-heading);
+}
+
+.md-typeset .tabbed-set > input:checked + label,
+.md-typeset .tabbed-alternate.tabbed-set input:checked ~ .tabbed-labels label {
+  color: var(--tl-brand);
+}
+
+/* ---------- Tables ------------------------------------------------------- */
+
+.md-typeset table:not([class]) {
+  border: 1px solid var(--tl-border);
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 0.74rem;
+  overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+  background: var(--tl-subtle);
+  color: var(--tl-heading);
+  font-weight: 600;
+  border-bottom: 1px solid var(--tl-border);
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--tl-border);
+  vertical-align: top;
+}
+
+.md-typeset table:not([class]) tr:hover {
+  background: var(--tl-subtle);
+  box-shadow: none;
+}
+
+/* ---------- Admonitions -------------------------------------------------- */
+
+.md-typeset .admonition,
+.md-typeset details {
+  border: 1px solid var(--tl-border);
+  border-left-width: 4px;
+  border-radius: 6px;
+  box-shadow: none;
+  font-size: 0.76rem;
+  background: var(--tl-surface);
+}
+
+.md-typeset .admonition-title,
+.md-typeset summary {
+  font-weight: 650;
+  background: transparent !important;
+  border: none;
+}
+
+.md-typeset .admonition.note,
+.md-typeset details.note {
+  border-left-color: #2160e0;
+  background: rgba(33, 96, 224, 0.04);
+}
+
+.md-typeset .admonition.tip,
+.md-typeset details.tip {
+  border-left-color: #12805c;
+  background: rgba(18, 128, 92, 0.04);
+}
+
+.md-typeset .admonition.warning,
+.md-typeset details.warning {
+  border-left-color: #c27c0e;
+  background: rgba(194, 124, 14, 0.05);
+}
+
+.md-typeset .admonition.danger,
+.md-typeset details.danger {
+  border-left-color: #c9372c;
+  background: rgba(201, 55, 44, 0.04);
+}
+
+/* ---------- Cards (landing page) ----------------------------------------- */
+
+.md-typeset .grid {
+  grid-gap: 0.8rem;
+}
+
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid > .card {
+  border: 1px solid var(--tl-border);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  box-shadow: var(--tl-shadow);
+  background: var(--tl-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.md-typeset .grid.cards > ul > li:hover,
+.md-typeset .grid > .card:hover {
+  border-color: var(--tl-brand);
+  box-shadow: var(--tl-shadow-hover);
+}
+
+.md-typeset .grid.cards > ul > li > hr {
+  margin: 0.6em 0;
+  border-color: var(--tl-border);
+}
+
+.md-typeset .grid.cards > ul > li > p:first-child strong {
+  color: var(--tl-heading);
+  font-size: 1.02em;
+}
+
+.md-typeset .grid.cards .twemoji.lg {
+  color: var(--tl-brand);
+}
+
+.md-typeset .grid.cards > ul > li > p:last-child a {
+  font-weight: 600;
+}
+
+/* ---------- API reference (mkdocstrings) --------------------------------- */
+
+.md-typeset .doc-heading {
+  font-weight: 650;
+}
+
+.md-typeset .doc-contents {
+  padding-left: 0;
+}
+
+.md-typeset .doc-signature,
+.md-typeset .doc-signature code {
+  border-radius: 8px;
+}
+
+.md-typeset .doc-symbol {
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.md-typeset .doc-symbol-class {
+  color: #12805c;
+  background: rgba(18, 128, 92, 0.1);
+}
+
+.md-typeset .doc-symbol-method,
+.md-typeset .doc-symbol-function {
+  color: var(--tl-brand);
+  background: var(--tl-brand-soft);
+}
+
+.md-typeset .doc-section-title {
+  color: var(--tl-heading);
+  font-weight: 650;
+}
+
+/* ---------- Footer ------------------------------------------------------- */
+
+.md-footer {
+  border-top: 1px solid var(--tl-border);
+}
+
+.md-footer__inner {
+  padding: 0.6rem 0;
+}
+
+.md-footer__link {
+  border: 1px solid var(--tl-border);
+  border-radius: 8px;
+  margin: 0.4rem 0.6rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--tl-surface);
+  opacity: 1;
+  transition: border-color 0.15s ease;
+}
+
+.md-footer__link:hover {
+  border-color: var(--tl-brand);
+  opacity: 1;
+}
+
+.md-footer__title {
+  color: var(--tl-heading);
+  font-weight: 600;
+}
+
+.md-footer__direction {
+  color: var(--tl-muted);
+}
+
+.md-footer-meta {
+  background: var(--md-footer-bg-color--dark);
+  border-top: 1px solid var(--tl-border);
+}
+
+.md-footer-meta,
+.md-footer-meta a,
+.md-copyright {
+  color: var(--tl-muted);
+}
+
+.md-social__link svg {
+  fill: var(--tl-muted);
+}
+
+.md-social__link:hover svg {
+  fill: var(--tl-heading);
+}
+
+/* ---------- Small screens ------------------------------------------------ */
+
+@media screen and (max-width: 76.1875em) {
+  .md-nav--primary .md-nav__title {
+    background: var(--tl-subtle);
+    color: var(--tl-heading);
+  }
+
+  .md-nav--primary .md-nav__title[for="__drawer"] {
+    background: var(--tl-surface);
+    border-bottom: 1px solid var(--tl-border);
+  }
+}
+
+@media screen and (max-width: 44.9375em) {
+  .md-content__inner {
+    margin-left: 0.8rem;
+    margin-right: 0.8rem;
+  }
+
+  .md-path {
+    margin-left: 0.8rem;
+  }
+}
+
+/* ---------- Fixes after visual review ------------------------------------ */
+
+/* Banner text: the theme ties it to the footer colour, which is dark here */
+.md-banner,
+.md-banner .md-banner__inner,
+.md-banner .tl-announce {
+  color: #e6edf5;
+}
+
+.md-banner .tl-announce strong {
+  color: #ffffff;
+}
+
+.md-banner__button {
+  color: #e6edf5;
+}
+
+/* One clean box per code block (no inner margin around the <pre>) */
+.md-typeset div.highlight {
+  margin: 1em 0;
+}
+
+.md-typeset div.highlight pre {
+  margin: 0;
+}
+
+.md-typeset div.highlight pre > code {
+  border-radius: 0;
+}
+
+.md-typeset .doc-signature div.highlight,
+.md-typeset .doc-signature.highlight {
+  margin-top: 0.4em;
+}
+
+/* Section labels in the sidebar are labels, never "active" links */
+.md-nav--primary .md-nav__item--section > .md-nav__link,
+.md-nav--primary .md-nav__item--section > .md-nav__link:hover,
+.md-nav--primary .md-nav__item--section.md-nav__item--active > .md-nav__link {
+  background: none;
+  color: var(--tl-muted);
+  font-weight: 700;
+  cursor: default;
+}
+
+/* Smaller "class" / "meth" badges in API headings */
+.md-typeset h2 .doc-symbol,
+.md-typeset h3 .doc-symbol {
+  font-size: 0.62em;
+  vertical-align: 0.2em;
+  padding: 0.1em 0.45em;
 }

@@ -3,48 +3,59 @@ site_description: Lightweight PyTorch utility library for training, evaluation, 
 site_author: Tharun Kumar
 site_url: https://tharun007-tk.github.io/torchloop/
 repo_url: https://github.com/Tharun007-TK/torchloop
-repo_name: torchloop
-edit_uri: ""
+repo_name: Tharun007-TK/torchloop
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 Tharun Kumar &middot; MIT License
 
 theme:
   name: material
+  custom_dir: overrides
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
   icon:
-    logo: material/lightning-bolt
     repo: fontawesome/brands/github
-  favicon: assets/favicon.png
+    edit: material/pencil-outline
+    view: material/file-eye-outline
   font:
-    text: Roboto
-    code: Roboto Mono
+    text: Inter
+    code: JetBrains Mono
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: custom
-      accent: indigo
+      accent: custom
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: custom
-      accent: indigo
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Switch to light mode
   features:
-    - navigation.instant
-    - navigation.tracking
-    - navigation.tabs
-    - navigation.sections
-    - navigation.expand
-    - navigation.top
-    - navigation.footer
-    - toc.follow
-    - search.suggest
-    - search.highlight
-    - content.code.copy
-    - content.code.annotate
     - announce.dismiss
-    - navigation.keyboard:false
+    - content.action.edit
+    - content.action.view
+    - content.code.annotate
+    - content.code.copy
+    - content.tabs.link
+    - content.tooltips
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.path
+    - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
 
 extra:
   social:
@@ -66,9 +77,19 @@ plugins:
         python:
           paths: [src]
           options:
-            show_source: true
-            show_root_heading: true
+            docstring_style: google
+            docstring_section_style: table
+            filters: ["!^_"]
             heading_level: 2
+            members_order: source
+            merge_init_into_class: true
+            separate_signature: true
+            show_root_full_path: false
+            show_root_heading: true
+            show_signature_annotations: true
+            show_source: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
 
 markdown_extensions:
   - pymdownx.highlight:
@@ -90,16 +111,19 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+      title: On this page
 
 nav:
   - Home: index.md
-  - Installation: installation.md
-  - Getting Started: getting-started.md
-  - Export & Edge: export-and-edge.md
-  - API Reference:
+  - Get started:
+      - Installation: installation.md
+      - Quickstart: getting-started.md
+  - Guides:
+      - Export & edge deployment: export-and-edge.md
+  - API reference:
       - Trainer: api/trainer.md
       - Evaluator: api/evaluator.md
       - Callbacks: api/callbacks.md
       - Exporter: api/exporter.md
       - Edge: api/edge.md
-  - Changelog: changelog.md
+  - Release notes: changelog.md

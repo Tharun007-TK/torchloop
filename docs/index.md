@@ -1,101 +1,126 @@
-<div class="hero-section" markdown>
+---
+title: torchloop documentation
+hide:
+  - toc
+---
 
-# Stop rewriting PyTorch boilerplate.
+# torchloop documentation
 
-torchloop handles the training loop, evaluation, logging, and export — so you can focus on the model.
+<p class="tl-lead">
+torchloop is a lightweight PyTorch library for the work around your model: the
+training loop, evaluation, and export to ONNX, TFLite and CoreML, including real
+int8 models for microcontrollers. It works with any <code>nn.Module</code>, with no
+subclassing and no framework lock-in.
+</p>
 
-[Get Started](getting-started.md){ .md-button .md-button--primary }
+[Get started](installation.md){ .md-button .md-button--primary }
+[Quickstart](getting-started.md){ .md-button }
 [View on GitHub](https://github.com/Tharun007-TK/torchloop){ .md-button }
+
+## Start here
+
+<div class="grid cards" markdown>
+
+-   :material-download-outline:{ .lg .middle } **Installation**
+
+    ---
+
+    One `pip install torchloop` for training, evaluation, export and edge
+    deployment. Python 3.10 to 3.13.
+
+    [:octicons-arrow-right-24: Install torchloop](installation.md)
+
+-   :material-school-outline:{ .lg .middle } **Quickstart**
+
+    ---
+
+    Train a model, evaluate it and export it in a few lines, with schedulers,
+    AMP, early stopping and checkpoints.
+
+    [:octicons-arrow-right-24: Follow the quickstart](getting-started.md)
+
+-   :material-chip:{ .lg .middle } **Export & edge deployment**
+
+    ---
+
+    Full-int8 TFLite for ESP32 and other microcontrollers, C headers, tensor
+    arena sizes, op checks, ONNX and CoreML.
+
+    [:octicons-arrow-right-24: Deploy to a device](export-and-edge.md)
+
+-   :material-book-open-variant:{ .lg .middle } **API reference**
+
+    ---
+
+    Every class and function: `Trainer`, `Evaluator`, callbacks, `Exporter`
+    and the `torchloop.edge` module.
+
+    [:octicons-arrow-right-24: Browse the API](api/trainer.md)
 
 </div>
 
-[![CI](https://github.com/Tharun007-TK/torchloop/actions/workflows/ci.yml/badge.svg)](https://github.com/Tharun007-TK/torchloop/actions)
-[![PyPI](https://img.shields.io/pypi/v/torchloop)](https://pypi.org/project/torchloop/)
-[![Python](https://img.shields.io/pypi/pyversions/torchloop)](https://pypi.org/project/torchloop/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/Tharun007-TK/torchloop/blob/main/LICENSE)
-
----
-
-## The Problem
-
-You write the same PyTorch training loop in every project. Same checkpoint logic. Same metric assembly. Same export steps. It's tedious and inconsistent.
-
-`torchloop` abstracts exactly that — nothing more.
-
----
-
-## What's Inside
+## What's included
 
 | Module | What it does |
 |--------|--------------|
-| **Trainer** | Training loop, early stopping, AMP, LR scheduler |
-| **Evaluator** | Classification report, confusion matrix, per-class F1 |
-| **Callbacks** | W&B and MLflow logging hooks |
-| **Exporter** | PyTorch → ONNX → TFLite |
-| **Edge** | Full-int8 TFLite for microcontrollers, C headers, op checks, FLOPs/RAM estimation |
+| [`Trainer`](api/trainer.md) | Training loop with early stopping, AMP, LR schedulers, gradient accumulation and clipping, checkpoints and resume |
+| [`Evaluator`](api/evaluator.md) | Classification report, confusion matrix, per-class F1, ROC-AUC and top-k accuracy, also for exported `.tflite` / `.onnx` models |
+| [Callbacks](api/callbacks.md) | Hooks into training, plus Weights & Biases and MLflow loggers |
+| [`Exporter`](api/exporter.md) | PyTorch to ONNX and TFLite (float32, float16, full int8) |
+| [`torchloop.edge`](api/edge.md) | Deployment to ESP32, Raspberry Pi, Jetson, Android and iOS, firmware headers and resource estimates |
 
-[Learn more about Export & Edge Deployment →](export-and-edge.md){ .md-button }
+## A quick example
 
----
+=== "Train"
 
-## Quick Start
+    ```python
+    import torch
+    from torchloop import Trainer
 
-```python
-from torchloop import Trainer, Evaluator
-import torch.optim.lr_scheduler as sched
+    trainer = Trainer(
+        model,
+        optimizer=torch.optim.Adam(model.parameters(), lr=1e-3),
+        criterion=torch.nn.CrossEntropyLoss(),
+        device="cuda",
+        use_amp=True,
+        patience=10,          # early stopping
+    )
+    history = trainer.fit(train_loader, val_loader, epochs=50)
+    trainer.save("best.pt")
+    ```
 
-scheduler = sched.ReduceLROnPlateau(optimizer, patience=5)
+=== "Evaluate"
 
-trainer = Trainer(
-    model=model,
-    optimizer=optimizer,
-    criterion=criterion,
-    device="cuda",
-    scheduler=scheduler,
-    use_amp=True,
-    patience=10,
-)
+    ```python
+    from torchloop import Evaluator
 
-history = trainer.fit(train_loader, val_loader, epochs=50)
-trainer.save("best.pt")
+    ev = Evaluator(model)
+    results = ev.report(val_loader, class_names=["cat", "dog", "bird"])
+    fig = ev.confusion_matrix(val_loader)
+    ```
 
-ev = Evaluator(model, device="cuda")
-ev.report(val_loader, class_names=["No Damage", "Minor", "Major", "Destroyed"])
-fig = ev.confusion_matrix(val_loader)
-fig.savefig("confusion_matrix.png")
-```
+=== "Deploy to ESP32"
 
----
+    ```python
+    from torchloop.edge import deploy_to_edge
 
-## Install
+    result = deploy_to_edge(
+        model,
+        target="esp32",
+        input_shape=(1, 1, 49, 10),
+        output_path="kws.tflite",
+        calibration_data=val_loader,   # real full-int8 for TensorFlow Lite Micro
+    )
+    # kws.tflite + kws.h (C array) + kws.json (model card)
+    ```
 
-```bash
-pip install torchloop
-```
+## Requirements
 
-One install covers training, evaluation, export and edge deployment. See
-[Installation](installation.md) for Python-version notes, the optional
-`[tensorflow]` and `[logging]` extras, and use-case imports.
+- Python 3.10 or later (3.12+ needs no TensorFlow, about 2 GB smaller)
+- PyTorch 2.1 or later
+- Linux, macOS or Windows. The iOS / CoreML target needs macOS.
 
----
-
-## Design Principles
-
-!!! tip "Philosophy"
-    **No lock-in**: Works with any `nn.Module`. No subclassing required.
-    
-    **Minimal surface area**: Three core modules. That's it.
-    
-    **You own the model**: torchloop wraps your loop, doesn't replace your architecture.
-
----
-
-## Roadmap
-
-- [x] `v0.1.0` — Trainer, Evaluator, Exporter
-- [x] `v0.2.0` — LR scheduler support, mixed precision (AMP)
-- [x] `v0.2.1` — Gradient accumulation + callbacks
-- [x] `v0.2.2` — Edge submodule
-- [x] `v0.3.0` — W&B / MLflow hooks + CoreML export
-- [x] `v0.4.0` — Single install, real full-int8 for microcontrollers, C headers, op checks, `torchloop doctor`
-- [ ] Model pruning utilities
+!!! tip "What's new in 0.4.0"
+    One install for everything, real full-int8 TFLite for microcontrollers,
+    C headers and tensor arena sizes, op compatibility checks, model cards and
+    `torchloop doctor`. See the [release notes](changelog.md).
