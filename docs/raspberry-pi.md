@@ -116,8 +116,9 @@ appears. The serial port prints the prediction and latency.
 
 **Fit check.** The result includes `flash_needed_bytes`, `ram_needed_bytes`,
 `fits_flash` and `fits_ram`. These add the firmware's own size, measured by building
-the generated project (about 112 KB flash / 12 KB RAM on the Pico, 160 KB / 16 KB on
-the Pico 2), to the model and tensor arena. torchloop warns when a model doesn't fit.
+the generated project in CI (about 145 KB of flash and 10 KB of RAM on both boards;
+torchloop budgets 160 KB, plus 12 KB RAM on the Pico and 16 KB on the Pico 2), to
+the model and tensor arena. CI fails if a real build ever needs more than predicted. torchloop warns when a model doesn't fit.
 
 **Tensor arena.** With the optional `tflite-micro` package (Linux x86_64 only:
 `pip install "torchloop[pico]"`), the arena is measured by running the model in

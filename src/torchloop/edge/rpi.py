@@ -54,10 +54,12 @@ PICO_BOARDS: Dict[str, Dict[str, Any]] = {
     },
 }
 # Firmware cost on top of the model and arena, measured by building the generated
-# project (pico-sdk + pico-tflmicro, CMSIS-NN) for a small CNN: RP2040 ~97 KB code /
-# ~6.5 KB static RAM, RP2350 ~145 KB / ~10 KB. Rounded up for stack and more kernels.
+# project in CI (pico-sdk 2.x + pico-tflmicro, CMSIS-NN) for a small CNN: about
+# 145 KB of code and 10 KB of static RAM on both RP2040 and RP2350. Rounded up for
+# stack and more kernels. The pico-firmware CI job fails if a real build ever
+# needs more than torchloop predicts.
 PICO_FIRMWARE_OVERHEAD = {
-    "rpi_pico": {"flash": 112 * 1024, "ram": 12 * 1024},
+    "rpi_pico": {"flash": 160 * 1024, "ram": 12 * 1024},
     "rpi_pico2": {"flash": 160 * 1024, "ram": 16 * 1024},
 }
 

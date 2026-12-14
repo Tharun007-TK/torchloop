@@ -40,6 +40,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   onnx2tf 1.x (the converter on those versions) needs; upgrading onnx broke every
   TFLite export there. Found by the weekly latest-dependencies CI job.
 - TensorFlow's C++ log lines during conversion are captured too (logged at DEBUG).
+- Pico fit check: firmware flash overhead set from real CI builds (~145 KB on
+  both boards; the RP2040 figure was 34 KB too low).
 
 ---
 

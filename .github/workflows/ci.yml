@@ -122,12 +122,21 @@ jobs:
               r = deploy_to_edge(m, target, (1, 1, 32, 32), f"fw/{target}/m.tflite",
                                  calibration_data=torch.randn(64, 1, 32, 32))
               print(target, r["firmware_dir"], r["tensor_arena_bytes"], r["arena_source"])
+              open(f"fw/{target}/predicted.txt", "w").write(
+                  f'{r["flash_needed_bytes"]} {r["ram_needed_bytes"]}')
           PY
           for d in fw/rpi_pico/m_rpi_pico fw/rpi_pico2/m_rpi_pico2; do
             board=$([[ $d == *pico2 ]] && echo pico2 || echo pico)
             (cd $d && cmake -B build -DPICO_BOARD=$board && cmake --build build -j4)
             ls -la $d/build/*.uf2
             arm-none-eabi-size $d/build/*.elf
+            # torchloop's fit check must never be optimistic
+            read flash_pred ram_pred < "$(dirname $d)/predicted.txt"
+            read text data bss _ < <(arm-none-eabi-size $d/build/*.elf | tail -1)
+            echo "flash: built $((text + data)) B, predicted $flash_pred B"
+            echo "static RAM: built $((data + bss)) B, predicted $ram_pred B"
+            test $((text + data)) -le $flash_pred
+            test $((data + bss)) -le $ram_pred
           done
 
   tensorflow-fallback:
