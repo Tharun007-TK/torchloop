@@ -29,6 +29,7 @@ from torchloop.edge.tflite import (
     calibration_array,
     convert_onnx_to_tflite,
     onnx2tf_major_version,
+    relative_error,
     tensorflow_available,
 )
 
@@ -468,7 +469,7 @@ def verify_onnx(
     got = session.run(None, {session.get_inputs()[0].name: x})[0]
     want = _reference_fn(model)(x)
     err = float(np.max(np.abs(got - want)))
-    rel = err / max(float(np.max(np.abs(want))), 1e-12)
+    rel = relative_error(err, want)
     if rel > 1e-3:
         warnings.warn(
             f"ONNX output differs from PyTorch by {rel:.2%} of the output range.",

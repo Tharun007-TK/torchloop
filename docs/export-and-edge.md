@@ -42,8 +42,10 @@ batches (only the inputs of `(x, y)` batches are used, up to 200 samples).
 | `quantize=True` **without** `calibration_data` | dynamic range only: int8 weights, float32 activations (warns) |
 
 After every TFLite export torchloop runs a few samples through both PyTorch and the
-`.tflite` and reports `max_abs_error` and `relative_error`. If the error is above
-5%, it warns (and retries with the TensorFlow backend when that is installed).
+`.tflite` and reports `max_abs_error` and `relative_error`: the largest absolute
+difference, as a share of the range of the PyTorch outputs (max minus min). If the
+error is above 5% of the range, it warns (and retries with the TensorFlow backend
+when that is installed).
 
 #### Converter backends
 

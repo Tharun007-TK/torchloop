@@ -6,6 +6,17 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Changed
+- `relative_error` (TFLite and ONNX checks) is now the max absolute error as a
+  share of the PyTorch output range (max minus min), instead of the largest
+  absolute output. It no longer overstates the error when outputs are all near
+  zero: the example script's barely-trained model went from 56% to 12.7%. The
+  5% warning and TensorFlow-fallback threshold now apply to this measure.
+
+---
+
 ## [0.5.0] - 2026-12-14
 
 ### Added

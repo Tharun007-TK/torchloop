@@ -315,7 +315,8 @@ def test_verify_tflite_with_fake_interpreter(monkeypatch: pytest.MonkeyPatch) ->
 
     res = tfl.verify_tflite("m.tflite", samples, reference, "NC")
     assert res["max_abs_error"] == pytest.approx(0.5)
-    assert res["relative_error"] == pytest.approx(0.5)
+    # outputs span -0.5 .. 1.0, so 0.5 is a third of the range
+    assert res["relative_error"] == pytest.approx(0.5 / 1.5)
 
 
 # ---------------------------------------------------------------------------
@@ -480,3 +481,22 @@ def test_quiet_native_output_captures_file_descriptors(capfd, caplog) -> None:
     assert "native stderr line" in caplog.text
     os.write(2, b"after\n")  # descriptors restored
     assert "after" in capfd.readouterr().err
+
+
+def test_relative_error_uses_output_range() -> None:
+    ref = np.array([[-2.0, 1.0, 3.0]])
+    assert tfl.relative_error(0.5, ref) == pytest.approx(0.5 / 5.0)
+
+
+def test_relative_error_is_stable_for_near_zero_outputs() -> None:
+    """Small outputs on both sides of zero (a barely trained model): the old
+    max|output| measure called a 0.085 error 57%; it is 28% of the range."""
+    ref = np.array([-0.15, 0.02, 0.15])
+    assert 0.085 / np.max(np.abs(ref)) == pytest.approx(0.567, abs=1e-3)
+    assert tfl.relative_error(0.085, ref) == pytest.approx(0.085 / 0.30)
+
+
+def test_relative_error_constant_output_falls_back() -> None:
+    assert tfl.relative_error(0.2, np.full((2, 3), 4.0)) == pytest.approx(0.05)
+    assert tfl.relative_error(0.0, np.zeros(3)) == 0.0
+    assert tfl.relative_error(0.1, np.array([])) == 0.0

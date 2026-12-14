@@ -770,12 +770,13 @@ def verify_tflite(
 ) -> dict[str, float]:
     """Compare a .tflite model against PyTorch on ``samples``.
 
-    Returns ``max_abs_error`` and ``relative_error`` (max abs error divided by
-    the largest absolute PyTorch output).
+    Returns ``max_abs_error`` and ``relative_error`` (max abs error as a share
+    of the PyTorch output range, see :func:`relative_error`).
     """
     interp = load_interpreter(tflite_path)
     batch = int(interp.get_input_details()[0]["shape"][0]) or 1
-    max_err, max_ref = 0.0, 0.0
+    max_err = 0.0
+    references: list[np.ndarray] = []
     for start in range(0, len(samples), batch):
         chunk = samples[start:start + batch]
         if len(chunk) < batch:  # pad a static batch by repeating samples
@@ -790,11 +791,29 @@ def verify_tflite(
         if got.shape != want.shape and got.size == want.size:
             got = got.reshape(want.shape)
         max_err = max(max_err, float(np.max(np.abs(got - want))))
-        max_ref = max(max_ref, float(np.max(np.abs(want))))
+        references.append(want)
     return {
         "max_abs_error": max_err,
-        "relative_error": max_err / max(max_ref, 1e-12),
+        "relative_error": relative_error(max_err, np.concatenate(
+            [r.reshape(-1) for r in references]
+        )),
     }
+
+
+def relative_error(max_abs_error: float, reference: np.ndarray) -> float:
+    """Max abs error as a share of the PyTorch output range (max - min).
+
+    The range stays meaningful when outputs are all near zero, where dividing
+    by the largest absolute output overstates the error. If every output has
+    the same value (range 0), the largest absolute output is used instead.
+    """
+    ref = np.asarray(reference, dtype=np.float64)
+    if ref.size == 0:
+        return 0.0
+    spread = float(ref.max() - ref.min())
+    if spread <= 1e-12:
+        spread = float(np.max(np.abs(ref)))
+    return max_abs_error / max(spread, 1e-12)
 
 
 def tensor_dtypes(tflite_path: str | Path) -> dict[str, int]:
