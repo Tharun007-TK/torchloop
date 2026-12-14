@@ -79,7 +79,7 @@ def test_estimate_model_rejects_invalid_input_shape():
         estimate_model(SimpleNet(), (1,), target_device="desktop")
 
 
-def _fake_export(_model, _shape, output_path, dynamic_axes=None, opset=18):
+def _fake_export(_model, _shape, output_path, **_kwargs):
     Path(output_path).write_bytes(b"onnx")
 
 
@@ -102,7 +102,7 @@ def mocked_pipeline(monkeypatch):
     calls: list = []
     monkeypatch.setattr(deploy_mod, "_export_to_onnx", _fake_export)
     monkeypatch.setattr(deploy_mod, "convert_onnx_to_tflite", _fake_convert(calls))
-    monkeypatch.setattr(deploy_mod, "estimate_tensor_arena", lambda _p: 4096)
+    monkeypatch.setattr(deploy_mod, "tflm_arena", lambda _p: (4096, "estimate"))
     monkeypatch.setattr(deploy_mod, "_check_mcu_ops", lambda *_a: None)
     monkeypatch.setattr(deploy_mod, "check_tflm_ops", lambda *_a: [])
     monkeypatch.setattr(

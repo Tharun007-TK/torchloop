@@ -433,3 +433,35 @@ def test_real_relative_output_path(tmp_path: Path, monkeypatch) -> None:
         )
     assert (tmp_path / "out" / "rel.tflite").exists()
     assert result["quantization"] == "full_integer"
+
+
+def test_find_tflite_picks_exact_suffix(tmp_path: Path) -> None:
+    """*_integer_quant must not pick *_full_integer_quant (int8_io=False bug)."""
+    for name in ("m_full_integer_quant.tflite", "m_integer_quant.tflite",
+                 "m_integer_quant_with_int16_act.tflite"):
+        (tmp_path / name).write_bytes(b"x")
+    found = tfl._find_tflite(tmp_path, "_integer_quant.tflite")
+    assert found.name == "m_integer_quant.tflite"
+    assert tfl._find_tflite(tmp_path, "_full_integer_quant.tflite").name == (
+        "m_full_integer_quant.tflite"
+    )
+
+
+def test_onnx2tf_output_is_captured_and_reported(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capfd
+) -> None:
+    """N9: progress output is swallowed; on failure its tail is in the error."""
+
+    def convert(**_kwargs: Any) -> None:
+        print("progress " * 50)
+        print("Unsupported op: DFT", file=sys.stderr)
+        raise ValueError("lowering failed")
+
+    monkeypatch.setitem(sys.modules, "onnx2tf", types.SimpleNamespace(convert=convert))
+    work = tmp_path / "w"
+    work.mkdir()
+    with pytest.raises(tfl.Onnx2TfError, match="lowering failed") as info:
+        tfl._run_onnx2tf(work, input_onnx_file_path="m.onnx")
+    assert "Unsupported op: DFT" in str(info.value)
+    out, err = capfd.readouterr()
+    assert "progress" not in out and "Unsupported op" not in err

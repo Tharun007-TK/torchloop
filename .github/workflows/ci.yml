@@ -65,6 +65,71 @@ jobs:
       - name: Run tests
         run: pytest
 
+  raspberry-pi-arm64:
+    # Native 64-bit ARM (same CPU family as Pi 3/4/5), Python 3.13 like Raspberry
+    # Pi OS Trixie. Runs the generated run_on_pi.py bundles for real.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade "pip>=25.1"
+          pip install -e .
+          pip install --group dev
+      - name: Run Raspberry Pi and TFLite tests
+        run: pytest tests/test_rpi.py tests/test_tflite.py --no-cov
+
+  pico-firmware:
+    # Generates the Pico / Pico 2 projects and BUILDS them with the real toolchain
+    # (gcc-arm-none-eabi + pico-sdk + pico-tflmicro), and checks the arena estimate
+    # against tflite-micro. Slow: weekly and on manual runs.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install toolchain, SDKs and torchloop
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+          git clone --depth 1 https://github.com/raspberrypi/pico-sdk "$RUNNER_TEMP/pico-sdk"
+          git -C "$RUNNER_TEMP/pico-sdk" submodule update --init --depth 1 lib/tinyusb
+          git clone --depth 1 https://github.com/raspberrypi/pico-tflmicro "$RUNNER_TEMP/pico-tflmicro"
+          python -m pip install --upgrade "pip>=25.1"
+          pip install -e ".[pico]"
+          pip install --group dev
+      - name: Arena estimate vs tflite-micro
+        run: pytest tests/test_rpi.py --no-cov -k "pico or estimate"
+      - name: Generate and build firmware
+        env:
+          PICO_SDK_PATH: ${{ runner.temp }}/pico-sdk
+          PICO_TFLMICRO_PATH: ${{ runner.temp }}/pico-tflmicro
+        run: |
+          python - <<'PY'
+          import torch, torch.nn as nn
+          from torchloop.edge import deploy_to_edge
+          m = nn.Sequential(nn.Conv2d(1, 8, 3, padding=1), nn.ReLU(), nn.MaxPool2d(4),
+                            nn.Flatten(), nn.Linear(8 * 8 * 8, 10)).eval()
+          for target in ("rpi_pico", "rpi_pico2"):
+              r = deploy_to_edge(m, target, (1, 1, 32, 32), f"fw/{target}/m.tflite",
+                                 calibration_data=torch.randn(64, 1, 32, 32))
+              print(target, r["firmware_dir"], r["tensor_arena_bytes"], r["arena_source"])
+          PY
+          for d in fw/rpi_pico/m_rpi_pico fw/rpi_pico2/m_rpi_pico2; do
+            board=$([[ $d == *pico2 ]] && echo pico2 || echo pico)
+            (cd $d && cmake -B build -DPICO_BOARD=$board && cmake --build build -j4)
+            ls -la $d/build/*.uf2
+            arm-none-eabi-size $d/build/*.elf
+          done
+
   tensorflow-fallback:
     # Python 3.12 + the optional TensorFlow backend: direct -> tensorflow fallback.
     if: github.event_name != 'schedule'

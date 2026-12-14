@@ -17,10 +17,10 @@ import numpy as np
 import torch
 
 from torchloop._model_state import export_mode, model_device
+from torchloop.edge import rpi
 from torchloop.edge.firmware import (
-    DEVICE_PROFILES,
     check_device_budget,
-    estimate_tensor_arena,
+    tflm_arena,
     to_c_array,
 )
 from torchloop.edge.ops import check_onnx_ops, check_tflm_ops, format_unsupported
@@ -33,7 +33,9 @@ from torchloop.edge.tflite import (
 )
 
 DEFAULT_OPSET = 18
-VALID_TARGETS = ("esp32", "rpi", "jetson", "android", "ios")
+VALID_TARGETS = tuple(
+    sorted({"esp32", "jetson", "android", "ios"} | rpi.RPI_TARGETS)
+)
 
 logger = logging.getLogger("torchloop")
 
@@ -42,7 +44,7 @@ DynamicAxes = Dict[Any, Any]
 
 def deploy_to_edge(
     model: torch.nn.Module,
-    target: Literal["esp32", "rpi", "jetson", "android", "ios"],
+    target: str,
     input_shape: tuple[int, ...],
     output_path: str,
     quantize: bool = True,
@@ -54,12 +56,19 @@ def deploy_to_edge(
     opset: int = DEFAULT_OPSET,
     class_names: Optional[list[str]] = None,
     normalization: Optional[Dict[str, Any]] = None,
+    os_bits: Literal[64, 32] = 64,
+    runtime: Literal["litert", "onnxruntime"] = "litert",
+    hailo_arch: Literal["hailo8l", "hailo8", "hailo10h"] = "hailo8l",
 ) -> Dict[str, Any]:
     """Deploy a PyTorch model to an edge-oriented artifact format.
 
     Args:
         model: Model instance to export.
-        target: Target platform.
+        target: ``"esp32"``, ``"android"``, ``"jetson"``, ``"ios"``, or a
+            Raspberry Pi: ``"rpi5"``, ``"rpi4"``, ``"rpi3"``, ``"rpi_zero2w"``
+            (Linux boards; ``"rpi"`` is an alias of ``"rpi4"``), ``"rpi_pico"``,
+            ``"rpi_pico2"`` (microcontrollers) or ``"rpi5_hailo"`` (Pi 5 with a
+            Hailo AI HAT+ / AI Kit).
         input_shape: Model input shape, like ``(1, 3, 224, 224)``.
         output_path: Output path for final artifact.
         quantize: Whether to apply quantization where supported.
@@ -70,19 +79,27 @@ def deploy_to_edge(
         calibration_data: Representative inputs for full-int8 quantization: a
             Tensor, ndarray, DataLoader or iterable of batches (inputs only are
             used from ``(x, y)`` tuples). Up to 200 samples are used. Required
-            for microcontroller targets (esp32) with int8.
+            for microcontroller targets (esp32, rpi_pico, rpi_pico2) with int8.
         int8_io: With full-int8, make the model input/output int8 too (what
-            TensorFlow Lite Micro expects).
+            TensorFlow Lite Micro expects; always on for the Pico).
         tflite_backend: ``"auto"``, ``"direct"`` (onnx2tf>=2, no TensorFlow) or
             ``"tensorflow"``.
-        opset: ONNX opset version (default 18).
+        opset: ONNX opset version (default 18; Hailo uses 17).
         class_names: Optional class names, stored in the model card.
         normalization: Optional input normalization, e.g.
             ``{"mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225]}``,
             stored in the model card so firmware can apply it.
+        os_bits: Raspberry Pi OS word size for Linux Pi targets (check with
+            ``getconf LONG_BIT``). 32-bit uses tflite-runtime 2.14.
+        runtime: Linux Pi runtime: ``"litert"`` (.tflite) or ``"onnxruntime"``
+            (.onnx, 64-bit only). A ``.onnx`` output path means onnxruntime.
+        hailo_arch: For ``"rpi5_hailo"``: ``"hailo8l"`` (AI HAT+ 13 TOPS / AI
+            Kit), ``"hailo8"`` (AI HAT+ 26 TOPS) or ``"hailo10h"`` (AI HAT+ 2).
 
     Next to the artifact, a model card ``<name>.json`` records everything the
     firmware / app side needs (shapes, layout, dtypes, scales, zero points).
+    Raspberry Pi targets also get a ready-to-run bundle (Linux boards), a
+    Pico SDK project (Pico / Pico 2) or a Hailo compile script (Pi 5 + Hailo).
 
     The model is not modified: its training flag and device are restored.
 
@@ -95,11 +112,12 @@ def deploy_to_edge(
         ValueError: If configuration is invalid.
     """
     if target not in VALID_TARGETS:
-        raise ValueError("target must be one of esp32, rpi, jetson, android, ios")
+        raise ValueError("target must be one of " + ", ".join(VALID_TARGETS))
     if len(input_shape) < 2:
         raise ValueError("input_shape must contain at least batch and feature dims")
     if quantize_type not in {"int8", "float16"}:
         raise ValueError("quantize_type must be 'int8' or 'float16'")
+    pi_kind = rpi.kind(target)
 
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -108,11 +126,33 @@ def deploy_to_edge(
     if output.suffix == ".onnx":
         onnx_path = output
 
-    wants_tflite = target in {"esp32", "android"} or (
-        target == "rpi" and output.suffix != ".onnx"
+    calibration = None
+    if calibration_data is not None:
+        calibration = calibration_array(calibration_data, input_shape)
+
+    if pi_kind == "linux":
+        if output.suffix == ".onnx":
+            runtime = "onnxruntime"
+        quantize = rpi.check_linux_options(
+            target, os_bits, runtime, quantize, quantize_type, calibration is not None
+        )
+    elif pi_kind == "hailo":
+        rpi.check_hailo_options(input_shape, hailo_arch, dynamic_axes)
+    elif pi_kind == "pico" and not int8_io:
+        warnings.warn(
+            "TensorFlow Lite Micro firmware uses int8 input/output; "
+            "ignoring int8_io=False.",
+            UserWarning,
+            stacklevel=2,
+        )
+        int8_io = True
+
+    wants_tflite = (
+        target in {"esp32", "android"}
+        or pi_kind == "pico"
+        or (pi_kind == "linux" and runtime == "litert")
     )
 
-    calibration = None
     quantization = "float32"
     if wants_tflite:
         if target == "esp32" and quantize_type != "int8":
@@ -121,15 +161,18 @@ def deploy_to_edge(
                 UserWarning,
                 stacklevel=2,
             )
-        if calibration_data is not None:
-            calibration = calibration_array(calibration_data, input_shape)
         quantization = _resolve_quantization(
-            target, quantize, quantize_type, calibration is not None
+            target, quantize, quantize_type, calibration is not None,
+            # dynamic range runs correctly on a 64-bit Pi CPU: no warning there
+            warn_dynamic=pi_kind != "linux",
         )
 
     if target != "ios":  # CoreML converts from TorchScript; ONNX is unused
         _export_to_onnx(
-            model, input_shape, onnx_path, dynamic_axes=dynamic_axes, opset=opset
+            model, input_shape, onnx_path, dynamic_axes=dynamic_axes,
+            # Hailo's parser predates opset 18: classic exporter at opset 17
+            opset=17 if pi_kind == "hailo" else opset,
+            legacy=pi_kind == "hailo",
         )
 
     result: Dict[str, Any] = {"target": target}
@@ -163,7 +206,7 @@ def deploy_to_edge(
         )
         artifact_format = "coreml"
         result.update(quantization=applied, quantized=applied != "float32")
-    else:  # jetson, or rpi with an .onnx path
+    else:  # jetson, Pi with ONNX Runtime, Pi 5 + Hailo
         artifact_path = onnx_path
         artifact_format = "onnx"
         result.update(quantization="float32", quantized=False)
@@ -176,23 +219,40 @@ def deploy_to_edge(
         size_mb=round(size_bytes / (1024 * 1024), 4),
         quantize_type=quantize_type,
     )
-    if target in MCU_TARGETS:
+
+    card_extra: Dict[str, Any] = {}
+    if target == "esp32":
         # Firmware needs the model as a C array and the tensor arena size.
-        arena = estimate_tensor_arena(artifact_path)
+        arena, source = tflm_arena(artifact_path)
         result.update(
             header_path=str(to_c_array(artifact_path)),
             flash_bytes=size_bytes,
             arena_bytes=arena,
             tensor_arena_bytes=arena,
+            arena_source=source,
         )
-        if target in DEVICE_PROFILES:
-            result.update(check_device_budget(target, size_bytes, arena))
+        result.update(check_device_budget(target, size_bytes, arena))
         result["tflm_unsupported_ops"] = check_tflm_ops(artifact_path)
-    result["model_card_path"] = str(
-        write_model_card(
-            artifact_path, result, input_shape, class_names, normalization
+    elif pi_kind == "pico":
+        result["flash_bytes"] = size_bytes
+        result.update(
+            rpi.write_pico_project(target, artifact_path, input_shape, result)
         )
+    elif pi_kind == "linux":
+        card_extra = rpi.linux_card_fields(
+            target, artifact_path, input_shape, result, os_bits
+        )
+    elif pi_kind == "hailo":
+        result["quantized"] = False  # Hailo's compiler quantizes later
+        result.update(rpi.write_hailo_bundle(onnx_path, hailo_arch, calibration))
+
+    card_path = write_model_card(
+        artifact_path, result, input_shape, class_names, normalization,
+        extra=card_extra,
     )
+    result["model_card_path"] = str(card_path)
+    if pi_kind == "linux":
+        result.update(rpi.write_linux_bundle(target, artifact_path, card_path, os_bits))
     return result
 
 
@@ -235,6 +295,7 @@ def write_model_card(
     input_shape: tuple[int, ...],
     class_names: Optional[list[str]] = None,
     normalization: Optional[Dict[str, Any]] = None,
+    extra: Optional[Dict[str, Any]] = None,
 ) -> Path:
     """Write ``<artifact>.json`` describing how to feed and read the model."""
     from torchloop import __version__
@@ -244,6 +305,7 @@ def write_model_card(
         "model_input_shape": list(input_shape),
     }
     card.update({k: result[k] for k in _CARD_KEYS if k in result})
+    card.update(extra or {})
     card.update(
         class_names=list(class_names) if class_names is not None else None,
         normalization=normalization,
@@ -270,6 +332,7 @@ def _resolve_quantization(
     quantize: bool,
     quantize_type: str,
     has_calibration: bool,
+    warn_dynamic: bool = True,
 ) -> str:
     """Pick the TFLite quantization that can really be applied."""
     if not quantize:
@@ -286,6 +349,8 @@ def _resolve_quantization(
             "the model. Pass calibration_data= (a Tensor, ndarray or DataLoader "
             "with ~100-200 typical inputs)."
         )
+    if not warn_dynamic:
+        return "dynamic_range"
     warnings.warn(
         "quantize_type='int8' without calibration_data gives dynamic-range "
         "quantization (int8 weights, float32 activations and I/O), NOT full "
@@ -313,8 +378,12 @@ def _export_to_onnx(
     output_path: Path,
     dynamic_axes: Optional[DynamicAxes] = None,
     opset: int = DEFAULT_OPSET,
+    legacy: bool = False,
 ) -> None:
     """Export a model to a single self-contained ONNX file.
+
+    ``legacy=True`` uses the classic TorchScript exporter (``dynamo=False``),
+    which some toolchains (Hailo's parser) need.
 
     The model's training flag and device are left as they were.
     """
@@ -343,6 +412,8 @@ def _export_to_onnx(
             # on Windows consoles that are not UTF-8
             "verbose": False,
         }
+        if legacy and _supports_kwarg(torch.onnx.export, "dynamo"):
+            kwargs["dynamo"] = False
         if _supports_kwarg(torch.onnx.export, "external_data"):
             # torch>=2.9 otherwise writes weights to a separate <name>.onnx.data
             kwargs["external_data"] = False

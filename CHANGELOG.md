@@ -6,6 +6,39 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Raspberry Pi targets** for `deploy_to_edge`:
+  - `rpi5`, `rpi4`, `rpi3`, `rpi_zero2w` (`rpi` stays as an alias of `rpi4`): a
+    `.tflite` or `.onnx` model plus a ready-to-copy bundle (`run_on_pi.py`,
+    `requirements-pi.txt`, `README-pi.md`, model card). New `os_bits` and
+    `runtime` parameters; 32-bit Raspberry Pi OS never gets dynamic-range models
+    (they give wrong results with tflite-runtime 2.14).
+  - `rpi_pico`, `rpi_pico2`: full-int8 TensorFlow Lite Micro model plus a
+    ready-to-build Pico SDK project (model header, `main.cpp` with exactly the
+    model's ops, measured or estimated tensor arena, `CMakeLists.txt`), with
+    flash/RAM fit checks.
+  - `rpi5_hailo`: ONNX (opset 17), NHWC calibration set and a Dataflow Compiler
+    script for the Hailo AI HAT+ / AI Kit (`hailo_arch`).
+- `torchloop.edge.firmware`: TFLite Micro op resolver map, `measure_tflm_arena`
+  (with the optional `tflite-micro` package, `pip install "torchloop[pico]"`),
+  `model_ops`, `write_c_header`.
+- CI: native ARM64 job running the Raspberry Pi bundles (Python 3.13), and a
+  weekly job that builds the generated Pico / Pico 2 firmware with the real
+  toolchain.
+- Docs: Raspberry Pi guide.
+
+### Fixed
+- `int8_io=False` returned the int8-I/O model: the output lookup for
+  `*_integer_quant.tflite` also matched `*_full_integer_quant.tflite`.
+- onnx2tf's console output (~90 KB of progress bars per export) is captured and
+  logged at DEBUG; the last lines are included in the error if conversion fails.
+- The microcontroller tensor arena estimate now includes TensorFlow Lite Micro's
+  bookkeeping, and is measured exactly when `tflite-micro` is installed.
+
+---
+
 ## [0.4.1] - 2026-12-14
 
 Documentation and CI release; no changes to the library code.

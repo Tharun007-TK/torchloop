@@ -8,7 +8,10 @@ Micro needs.
 
 from __future__ import annotations
 
+import importlib.util
 import re
+import subprocess
+import sys
 import warnings
 from pathlib import Path
 from typing import Any, Optional
@@ -37,6 +40,7 @@ def to_c_array(
     var_name: str = "g_model",
     align: int = 16,
     source_path: Optional[str | Path] = None,
+    comment: Optional[dict[str, Any]] = None,
 ) -> Path:
     """Write a ``.tflite`` model as a C array header (like ``xxd -i``).
 
@@ -55,6 +59,7 @@ def to_c_array(
         align: Byte alignment of the array (TFLite Micro needs 16).
         source_path: Also write a ``.cc`` file with the data, so the header
             only declares it (useful when several files include the header).
+        comment: Extra ``key: value`` lines for the header comment.
 
     Returns:
         Path to the header.
@@ -66,11 +71,16 @@ def to_c_array(
     data = tflite_path.read_bytes()
     guard = re.sub(r"[^A-Za-z0-9]", "_", header.name).upper() + "_"
 
-    comment = _describe_comment(tflite_path, len(data))
+    comment_text = _describe_comment(tflite_path, len(data))
+    for key, value in (comment or {}).items():
+        comment_text += f"\n// {key}: {value}"
     array = _format_array(data, var_name, align)
     length = f"const unsigned int {var_name}_len = {len(data)};\n"
 
-    lines = [f"#ifndef {guard}", f"#define {guard}", "", comment, ""]
+    lines = [
+        f"#ifndef {guard}", f"#define {guard}", "", comment_text, "",
+        "#include <stdint.h>", "",
+    ]
     if source_path is None:
         lines += [array, length]
     else:
@@ -81,7 +91,7 @@ def to_c_array(
         ]
         source = Path(source_path)
         source.write_text(
-            f'#include "{header.name}"\n\n{comment}\n\n{array}\n{length}',
+            f'#include "{header.name}"\n\n{comment_text}\n\n{array}\n{length}',
             encoding="utf-8",
         )
     lines.append(f"#endif  // {guard}")
@@ -128,50 +138,181 @@ def parse_c_array(header_path: str | Path) -> bytes:
     return bytes(int(h, 16) for h in re.findall(r"0x([0-9a-fA-F]{2})", body))
 
 
+def write_c_header(
+    tflite_path: str | Path,
+    header_path: str | Path,
+    var_name: str = "g_model",
+    comment: Optional[dict[str, Any]] = None,
+) -> Path:
+    """Write a ``.tflite`` model as a C header (``to_c_array`` with a fixed path)."""
+    return to_c_array(tflite_path, header_path, var_name=var_name, comment=comment)
+
+
+# TFLite builtin op -> tflite::MicroMutableOpResolver method. Every method exists in
+# pico-tflmicro's micro_mutable_op_resolver.h (tests/test_rpi.py checks the list).
+TFLM_RESOLVER: dict[str, str] = {
+    "ADD": "AddAdd",
+    "AVERAGE_POOL_2D": "AddAveragePool2D",
+    "BATCH_MATMUL": "AddBatchMatMul",
+    "CONCATENATION": "AddConcatenation",
+    "CONV_2D": "AddConv2D",
+    "DEPTHWISE_CONV_2D": "AddDepthwiseConv2D",
+    "DEQUANTIZE": "AddDequantize",
+    "EXPAND_DIMS": "AddExpandDims",
+    "FULLY_CONNECTED": "AddFullyConnected",
+    "GATHER": "AddGather",
+    "HARD_SWISH": "AddHardSwish",
+    "LEAKY_RELU": "AddLeakyRelu",
+    "LOGISTIC": "AddLogistic",
+    "MAXIMUM": "AddMaximum",
+    "MAX_POOL_2D": "AddMaxPool2D",
+    "MEAN": "AddMean",
+    "MINIMUM": "AddMinimum",
+    "MUL": "AddMul",
+    "PACK": "AddPack",
+    "PAD": "AddPad",
+    "PADV2": "AddPadV2",
+    "QUANTIZE": "AddQuantize",
+    "RELU": "AddRelu",
+    "RELU6": "AddRelu6",
+    "RESHAPE": "AddReshape",
+    "SHAPE": "AddShape",
+    "SOFTMAX": "AddSoftmax",
+    "SQUEEZE": "AddSqueeze",
+    "STRIDED_SLICE": "AddStridedSlice",
+    "SUB": "AddSub",
+    "TANH": "AddTanh",
+    "TRANSPOSE": "AddTranspose",
+    "UNPACK": "AddUnpack",
+}
+
+
+def model_ops(tflite_path: str | Path) -> list[str]:
+    """Builtin op names a ``.tflite`` model uses, in first-use order."""
+    from torchloop.edge.ops import tflite_ops
+
+    names: list[str] = []
+    for op in tflite_ops(tflite_path):
+        if op not in names:
+            names.append(op)
+    return names
+
+
+def unsupported_tflm_ops(ops: list[str]) -> list[str]:
+    """Ops with no TensorFlow Lite Micro kernel in :data:`TFLM_RESOLVER`."""
+    return [op for op in ops if op not in TFLM_RESOLVER]
+
+
+def resolver_lines(ops: list[str]) -> list[str]:
+    """``resolver.AddXxx();`` C++ lines registering exactly these ops."""
+    return [f"  resolver.{TFLM_RESOLVER[op]}();" for op in ops if op in TFLM_RESOLVER]
+
+
+_TFLM_PROBE = r"""
+import sys, numpy as np
+from tflite_micro.python.tflite_micro import runtime
+it = runtime.Interpreter.from_file(sys.argv[1], arena_size=int(sys.argv[2]))
+d = it.get_input_details(0)
+it.set_input(np.zeros(d["shape"], dtype=d["dtype"]), 0)
+it.invoke()
+print("TORCHLOOP_OK", flush=True)
+it.print_allocations()
+"""
+
+
+def measure_tflm_arena(
+    tflite_path: str | Path,
+    max_arena: int = 1 << 20,
+) -> Optional[int]:
+    """Exact TensorFlow Lite Micro arena bytes, from the optional ``tflite-micro``
+    package (``pip install "torchloop[pico]"``, Linux x86_64 only).
+
+    Runs in a subprocess because TFLM prints from C++ and can abort on bad models.
+    Returns None if tflite-micro is not installed.
+
+    Raises:
+        RuntimeError: With TFLM's message, if the model does not run in TFLM.
+    """
+    if importlib.util.find_spec("tflite_micro") is None:
+        return None
+    proc = subprocess.run(
+        [sys.executable, "-c", _TFLM_PROBE, str(tflite_path), str(max_arena)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    out = proc.stdout + proc.stderr
+    match = re.search(r"Arena allocation total (\d+) bytes", out)
+    if "TORCHLOOP_OK" not in out or not match:
+        reason = [ln for ln in out.splitlines() if ln.strip()][-3:]
+        raise RuntimeError(
+            "Model does not run in TensorFlow Lite Micro: " + " | ".join(reason)
+        )
+    return int(match.group(1))
+
+
 def estimate_tensor_arena(tflite_path: str | Path) -> int:
     """Estimate the TensorFlow Lite Micro tensor arena (``kTensorArenaSize``).
 
-    Walks the ops in execution order, tracks when each non-constant tensor is
-    first produced and last used, and takes the peak total size of tensors
-    alive at the same time (each rounded up to 16 bytes), plus ~10% headroom
-    for TFLite Micro's own bookkeeping. Treat it as a starting point: the
-    exact number depends on the TFLM version and kernels.
+    Walks the ops in execution order, tracks when each activation tensor is
+    first produced and last used, takes the peak total size of tensors alive
+    at the same time, adds ~10% headroom and TFLM's per-tensor / per-op
+    bookkeeping. Calibrated to over-estimate slightly against ``tflite-micro``
+    on small CNN / MLP models; :func:`measure_tflm_arena` gives the exact value
+    when tflite-micro is installed.
     """
     from torchloop.edge.tflite import load_interpreter
 
     interp = load_interpreter(tflite_path, no_default_delegates=True)
     tensors = {t["index"]: t for t in interp.get_tensor_details()}
     ops = interp._get_ops_details()  # noqa: SLF001  (public in LiteRT)
-    inputs = [d["index"] for d in interp.get_input_details()]
-    outputs = [d["index"] for d in interp.get_output_details()]
-
+    graph_inputs = {d["index"] for d in interp.get_input_details()}
     produced = {o for op in ops for o in op["outputs"]}
-    live_from: dict[int, int] = {i: 0 for i in inputs}
-    live_to: dict[int, int] = {}
+    activations = produced | graph_inputs
+
+    first_def: dict[int, int] = {i: -1 for i in graph_inputs}
+    last_use: dict[int, int] = {}
     for step, op in enumerate(ops):
-        for t in op["outputs"]:
-            live_from.setdefault(t, step)
         for t in op["inputs"]:
-            if t >= 0 and (t in produced or t in inputs):
-                live_to[t] = step
-    for t in outputs:
-        live_to[t] = len(ops)
+            if t in activations:
+                last_use[t] = step
+        for t in op["outputs"]:
+            first_def.setdefault(t, step)
+            last_use.setdefault(t, step)
+    for detail in interp.get_output_details():
+        last_use[detail["index"]] = len(ops)
 
     def nbytes(index: int) -> int:
         detail = tensors[index]
-        n = int(np.prod(detail["shape"])) if len(detail["shape"]) else 1
-        size = n * np.dtype(detail["dtype"]).itemsize
-        return -(-size // _ARENA_ALIGN) * _ARENA_ALIGN
+        n = 1
+        for d in detail["shape"]:
+            n *= max(int(d), 1)
+        return n * np.dtype(detail["dtype"]).itemsize
 
     peak = 0
-    for step in range(len(ops) + 1):
-        alive = sum(
+    for step in range(len(ops)):
+        live = sum(
             nbytes(t)
-            for t, start in live_from.items()
-            if start <= step <= live_to.get(t, start)
+            for t in activations
+            if first_def.get(t, 0) <= step <= last_use.get(t, -1)
         )
-        peak = max(peak, alive)
-    return int(-(-int(peak * _ARENA_HEADROOM) // _ARENA_ALIGN) * _ARENA_ALIGN)
+        peak = max(peak, live)
+    bookkeeping = 64 * len(tensors) + 96 * len(ops) + 1024
+    return int(peak * _ARENA_HEADROOM + bookkeeping)
+
+
+estimate_tflm_arena = estimate_tensor_arena
+
+
+def tflm_arena(tflite_path: str | Path) -> tuple[int, str]:
+    """Measured arena if tflite-micro is installed, else the estimate.
+
+    Returns ``(bytes, source)`` with source ``"tflite-micro"`` or ``"estimate"``.
+    """
+    measured = measure_tflm_arena(tflite_path)
+    if measured is not None:
+        return measured, "tflite-micro"
+    return estimate_tensor_arena(tflite_path), "estimate"
 
 
 def check_device_budget(
@@ -212,6 +353,14 @@ def check_device_budget(
 
 __all__ = [
     "DEVICE_PROFILES",
+    "TFLM_RESOLVER",
+    "estimate_tflm_arena",
+    "measure_tflm_arena",
+    "model_ops",
+    "resolver_lines",
+    "tflm_arena",
+    "unsupported_tflm_ops",
+    "write_c_header",
     "check_device_budget",
     "estimate_tensor_arena",
     "parse_c_array",

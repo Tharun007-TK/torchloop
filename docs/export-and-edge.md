@@ -102,7 +102,9 @@ result = deploy_to_edge(
 |--------|----------|
 | `esp32` | full-int8 `.tflite` + C header `.h` + model card `.json` |
 | `android` | `.tflite` + model card |
-| `rpi` | `.tflite` (or `.onnx` if `output_path` ends in `.onnx`) + model card |
+| `rpi5`, `rpi4` (`rpi`), `rpi3`, `rpi_zero2w` | `.tflite` or `.onnx` + `run_on_pi.py` bundle, see [Raspberry Pi](raspberry-pi.md) |
+| `rpi_pico`, `rpi_pico2` | full-int8 `.tflite` + Pico SDK firmware project, see [Raspberry Pi](raspberry-pi.md) |
+| `rpi5_hailo` | ONNX + calibration set + Hailo compile script, see [Raspberry Pi](raspberry-pi.md) |
 | `jetson` | `.onnx` (checked against PyTorch with onnxruntime) + model card |
 | `ios` | `.mlpackage` (ML Program, iOS 15+; `.mlmodel` for the legacy format), macOS only |
 

@@ -27,6 +27,7 @@ from __future__ import annotations
 import contextlib
 import importlib.metadata
 import importlib.util
+import io
 import logging
 import os
 import shutil
@@ -44,7 +45,7 @@ logger = logging.getLogger("torchloop")
 Quantization = Literal["float32", "float16", "dynamic_range", "full_integer"]
 Backend = Literal["auto", "direct", "tensorflow"]
 
-MCU_TARGETS = frozenset({"esp32"})
+MCU_TARGETS = frozenset({"esp32", "rpi_pico", "rpi_pico2"})
 MAX_CALIBRATION_SAMPLES = 200
 VERIFY_SAMPLES = 8
 RELATIVE_ERROR_LIMIT = 0.05
@@ -277,7 +278,8 @@ def convert_onnx_to_tflite(
             raise
         if not tensorflow_available():
             raise RuntimeError(
-                f"The TensorFlow-free TFLite converter failed ({_root_cause(exc)}). "
+                f"The TensorFlow-free TFLite converter failed ({_root_cause(exc)})."
+                f"{_output_tail(exc)} "
                 "Install the TensorFlow backend and retry: "
                 "pip install 'torchloop[tensorflow]'"
             ) from exc
@@ -338,6 +340,18 @@ def convert_onnx_to_tflite(
                     stacklevel=3,
                 )
     return result
+
+
+def _output_tail(exc: BaseException) -> str:
+    """onnx2tf's last console lines, if the error came from it."""
+    seen = set()
+    current: Optional[BaseException] = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, Onnx2TfError) and current.output_tail:
+            return f"\n--- onnx2tf output (last lines) ---\n{current.output_tail}\n"
+        current = current.__cause__ or current.__context__
+    return ""
 
 
 def _root_cause(exc: BaseException) -> str:
@@ -402,17 +416,21 @@ def _convert_direct(
     calib_file = work / "calibration.npy"
     np.save(calib_file, to_layout(calibration, layout))
     q_dir = work / "int8"
+    kwargs: dict[str, Any] = {}
+    if int8_io:
+        # Only for int8 I/O: onnx2tf rejects input/output_quant_dtype="float32".
+        # It always also writes *_integer_quant.tflite (int8 inside, float I/O).
+        kwargs.update(input_quant_dtype="int8", output_quant_dtype="int8")
     _run_onnx2tf(
         work,
         input_onnx_file_path=str(onnx_path),
         output_folder_path=str(q_dir),
         tflite_backend="flatbuffer_direct",
         output_integer_quantized_tflite=True,
-        input_quant_dtype="int8",
-        output_quant_dtype="int8",
         custom_input_op_name_np_data_path=[
             [_onnx_input_name(onnx_path), str(calib_file), np.zeros(1), np.ones(1)]
         ],
+        **kwargs,
     )
     suffix = "_full_integer_quant.tflite" if int8_io else "_integer_quant.tflite"
     shutil.copyfile(_find_tflite(q_dir, suffix), output_path)
@@ -480,7 +498,10 @@ def _run_onnx2tf(work: Path, **kwargs: Any) -> None:
     * cwd is a temp folder, so onnx2tf writes nothing into the user's folder;
     * the RGB sample file onnx2tf 1.x would download is pre-written there;
     * ``warnings.catch_warnings`` undoes the ``simplefilter("ignore")`` that
-      onnx2tf runs on import, which would silence every warning in the process.
+      onnx2tf runs on import, which would silence every warning in the process;
+    * its console output (onnx2tf 2.x prints progress bars even with
+      ``verbosity="error"``, ~90 KB per export) is captured, logged at DEBUG and
+      the last lines are put into the error if the conversion fails.
     """
     sample = work / _ONNX2TF_SAMPLE_FILE
     if not sample.exists():
@@ -488,9 +509,31 @@ def _run_onnx2tf(work: Path, **kwargs: Any) -> None:
         np.save(sample, rng.random((20, 128, 128, 3), dtype=np.float32))
     kwargs.setdefault("non_verbose", True)
     kwargs.setdefault("verbosity", "error")
-    with warnings.catch_warnings(), _chdir(work):
-        onnx2tf = import_module("onnx2tf")
-        onnx2tf.convert(**kwargs)
+    log = io.StringIO()
+    with (
+        warnings.catch_warnings(),
+        _chdir(work),
+        contextlib.redirect_stdout(log),
+        contextlib.redirect_stderr(log),
+    ):
+        try:
+            onnx2tf = import_module("onnx2tf")
+            onnx2tf.convert(**kwargs)
+        except Exception as exc:
+            tail = "\n".join(log.getvalue().strip().splitlines()[-15:])
+            raise Onnx2TfError(str(exc), tail) from exc
+    logger.debug("onnx2tf output:\n%s", log.getvalue())
+
+
+class Onnx2TfError(RuntimeError):
+    """onnx2tf failed; ``output_tail`` holds the end of its console output."""
+
+    def __init__(self, message: str, output_tail: str = "") -> None:
+        self.output_tail = output_tail
+        text = f"onnx2tf failed: {message}"
+        if output_tail:
+            text += f"\n--- onnx2tf output (last lines) ---\n{output_tail}"
+        super().__init__(text)
 
 
 @contextlib.contextmanager
@@ -504,13 +547,19 @@ def _chdir(path: Path) -> Iterator[None]:
 
 
 def _find_tflite(folder: Path, suffix: str) -> Path:
-    matches = sorted(folder.glob(f"*{suffix}"))
+    """The onnx2tf output ``<stem><suffix>``.
+
+    A plain ``*_integer_quant.tflite`` glob also matches
+    ``*_full_integer_quant.tflite``, which sorts first; all outputs share the
+    same stem, so the shortest match is the exact one.
+    """
+    matches = list(folder.glob(f"*{suffix}"))
     if not matches:
         found = sorted(p.name for p in folder.glob("*.tflite"))
         raise RuntimeError(
             f"onnx2tf did not produce a '*{suffix}' file (found: {found})"
         )
-    return matches[0]
+    return min(matches, key=lambda p: (len(p.name), p.name))
 
 
 # ---------------------------------------------------------------------------

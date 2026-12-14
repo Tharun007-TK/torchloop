@@ -22,6 +22,7 @@
   <a href="https://tharun007-tk.github.io/torchloop/installation/">Installation</a> ·
   <a href="https://tharun007-tk.github.io/torchloop/getting-started/">Quickstart</a> ·
   <a href="https://tharun007-tk.github.io/torchloop/export-and-edge/">Export &amp; edge guide</a> ·
+  <a href="https://tharun007-tk.github.io/torchloop/raspberry-pi/">Raspberry Pi</a> ·
   <a href="https://tharun007-tk.github.io/torchloop/api/trainer/">API reference</a> ·
   <a href="https://tharun007-tk.github.io/torchloop/changelog/">Release notes</a>
 </p>
@@ -78,7 +79,7 @@ Full details: [Installation guide](https://tharun007-tk.github.io/torchloop/inst
 | [`Evaluator`](https://tharun007-tk.github.io/torchloop/api/evaluator/) | Classification report, confusion matrix, per-class F1, ROC-AUC and top-k accuracy, also for exported `.tflite` / `.onnx` models |
 | [Callbacks](https://tharun007-tk.github.io/torchloop/api/callbacks/) | Hooks into training, plus Weights & Biases and MLflow loggers |
 | [`Exporter`](https://tharun007-tk.github.io/torchloop/api/exporter/) | PyTorch to ONNX and TFLite (float32, float16, full int8) |
-| [`torchloop.edge`](https://tharun007-tk.github.io/torchloop/api/edge/) | Deployment to ESP32, Raspberry Pi, Jetson, Android and iOS, firmware headers and resource estimates |
+| [`torchloop.edge`](https://tharun007-tk.github.io/torchloop/api/edge/) | Deployment to ESP32, Raspberry Pi (Pi 5/4/3/Zero 2 W, Pico, Hailo), Jetson, Android and iOS, firmware headers and resource estimates |
 
 ## Quick example
 
@@ -159,7 +160,9 @@ cards.
 |--------|----------|
 | `esp32` | full-int8 `.tflite` + C header `.h` + model card `.json` |
 | `android` | `.tflite` + model card |
-| `rpi` | `.tflite` (or `.onnx`) + model card |
+| `rpi5`, `rpi4`, `rpi3`, `rpi_zero2w` | `.tflite` or `.onnx` + a `run_on_pi.py` bundle for Raspberry Pi OS (64- or 32-bit) |
+| `rpi_pico`, `rpi_pico2` | full-int8 `.tflite` + a ready-to-build Pico SDK firmware project |
+| `rpi5_hailo` | ONNX + calibration set + compile script for the Hailo AI HAT+ / AI Kit |
 | `jetson` | `.onnx`, checked against PyTorch with onnxruntime |
 | `ios` | `.mlpackage` (ML Program, iOS 15+), macOS only |
 

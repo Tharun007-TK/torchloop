@@ -126,6 +126,7 @@ nav:
       - Quickstart: getting-started.md
   - Guides:
       - Export & edge deployment: export-and-edge.md
+      - Raspberry Pi: raspberry-pi.md
   - API reference:
       - Trainer: api/trainer.md
       - Evaluator: api/evaluator.md

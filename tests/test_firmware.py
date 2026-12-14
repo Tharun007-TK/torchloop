@@ -97,6 +97,7 @@ def test_estimate_tensor_arena_with_fake_interpreter(monkeypatch) -> None:
             return [{"index": 3}]
 
     monkeypatch.setattr(tfl, "load_interpreter", lambda *_a, **_k: FakeInterp())
-    # step 0: input(112) + t2(208) = 320 ; step 1: t2(208) + out(16) = 224
+    # peak live activations: step 0 = input(100) + t2(200) = 300 bytes;
+    # x1.1 headroom + bookkeeping (64 * 4 tensors + 96 * 2 ops + 1024)
     arena = firmware.estimate_tensor_arena("m.tflite")
-    assert arena == 352  # 320 * 1.1 = 352, 16-aligned
+    assert arena == int(300 * 1.1) + 64 * 4 + 96 * 2 + 1024

@@ -59,6 +59,11 @@ tensorflow = [
   "tensorflow>=2.15,<3",
   "tf_keras>=2.15,<3",
 ]
+# Exact TensorFlow Lite Micro arena sizes for microcontroller targets
+# (only pre-release Linux x86_64 wheels exist).
+pico = [
+  "tflite-micro>=0.dev0; platform_system == 'Linux' and platform_machine == 'x86_64'",
+]
 # Experiment logging callbacks (MLflowLogger, WandBLogger). Not in the main
 # install: MLflow pulls in a server stack most edge users never need.
 logging = [
@@ -103,6 +108,11 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]   # pycodestyle + pyflakes + isort
+
+[tool.ruff.lint.per-file-ignores]
+# generated README / script text and shell commands
+"src/torchloop/edge/templates/*" = ["E501"]
+"src/torchloop/edge/rpi.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

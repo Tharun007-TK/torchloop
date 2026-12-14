@@ -48,6 +48,15 @@ subclassing and no framework lock-in.
 
     [:octicons-arrow-right-24: Deploy to a device](export-and-edge.md)
 
+-   :material-raspberry-pi:{ .lg .middle } **Raspberry Pi**
+
+    ---
+
+    Pi 5, 4, 3 and Zero 2 W bundles, Pico and Pico 2 firmware projects, and
+    Pi 5 + Hailo AI HAT+.
+
+    [:octicons-arrow-right-24: Deploy to a Raspberry Pi](raspberry-pi.md)
+
 -   :material-book-open-variant:{ .lg .middle } **API reference**
 
     ---
@@ -67,7 +76,7 @@ subclassing and no framework lock-in.
 | [`Evaluator`](api/evaluator.md) | Classification report, confusion matrix, per-class F1, ROC-AUC and top-k accuracy, also for exported `.tflite` / `.onnx` models |
 | [Callbacks](api/callbacks.md) | Hooks into training, plus Weights & Biases and MLflow loggers |
 | [`Exporter`](api/exporter.md) | PyTorch to ONNX and TFLite (float32, float16, full int8) |
-| [`torchloop.edge`](api/edge.md) | Deployment to ESP32, Raspberry Pi, Jetson, Android and iOS, firmware headers and resource estimates |
+| [`torchloop.edge`](api/edge.md) | Deployment to ESP32, Raspberry Pi (Pi 5/4/3/Zero 2 W, Pico, Hailo), Jetson, Android and iOS, firmware headers and resource estimates |
 
 ## A quick example
 
