@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [0.5.0] - 2026-12-14
 
 ### Added
 - **Raspberry Pi targets** for `deploy_to_edge`:

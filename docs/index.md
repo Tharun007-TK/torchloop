@@ -129,7 +129,8 @@ subclassing and no framework lock-in.
 - PyTorch 2.1 or later
 - Linux, macOS or Windows. The iOS / CoreML target needs macOS.
 
-!!! tip "What's new in 0.4.0"
-    One install for everything, real full-int8 TFLite for microcontrollers,
-    C headers and tensor arena sizes, op compatibility checks, model cards and
-    `torchloop doctor`. See the [release notes](changelog.md).
+!!! tip "What's new in 0.5.0"
+    Raspberry Pi support: ready-to-run bundles for the Pi 5, 4, 3 and Zero 2 W,
+    ready-to-build firmware for the Pico and Pico 2, and the Pi 5 with a Hailo
+    AI HAT+. See the [Raspberry Pi guide](raspberry-pi.md) and the
+    [release notes](changelog.md).

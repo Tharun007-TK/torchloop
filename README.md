@@ -34,9 +34,10 @@ export to ONNX, TFLite and CoreML, including full-int8 TFLite models that run on
 microcontrollers with TensorFlow Lite Micro. It works with any `nn.Module`, with no
 subclassing and no framework lock-in.
 
-> **New in 0.4.0:** one install for everything, real full-int8 TFLite for
-> microcontrollers, C headers and tensor arena sizes, op compatibility checks, model
-> cards and `torchloop doctor`. See the [release notes](https://github.com/Tharun007-TK/torchloop/releases/tag/v0.4.0).
+> **New in 0.5.0:** Raspberry Pi support: ready-to-run bundles for the Pi 5, 4, 3 and
+> Zero 2 W, ready-to-build firmware for the Pico and Pico 2, and the Pi 5 with a Hailo
+> AI HAT+. See the [Raspberry Pi guide](https://tharun007-tk.github.io/torchloop/raspberry-pi/)
+> and the [release notes](https://github.com/Tharun007-TK/torchloop/releases/tag/v0.5.0).
 
 ## Installation
 
@@ -193,6 +194,7 @@ report a bug, please include the output of `torchloop doctor`.
 - [x] `v0.2.2`: Edge submodule
 - [x] `v0.3.0`: W&B / MLflow hooks and CoreML export
 - [x] `v0.4.0`: Single install, real full-int8 for microcontrollers, C headers, op checks, `torchloop doctor`
+- [x] `v0.5.0`: Raspberry Pi support (Pi 5/4/3/Zero 2 W, Pico / Pico 2 firmware, Pi 5 + Hailo)
 - [ ] Model pruning utilities
 
 ## License
