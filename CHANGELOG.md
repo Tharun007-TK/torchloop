@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [0.5.1] - 2026-12-14
 
 ### Changed
 - `relative_error` (TFLite and ONNX checks) is now the max absolute error as a
