@@ -34,12 +34,12 @@ export to ONNX, TFLite and CoreML, including full-int8 TFLite models that run on
 microcontrollers with TensorFlow Lite Micro. It works with any `nn.Module`, with no
 subclassing and no framework lock-in.
 
-> **New in 0.5.1:** a steadier accuracy check after export: `relative_error` is now the
-> error as a share of the PyTorch output range
-> ([release notes](https://github.com/Tharun007-TK/torchloop/releases/tag/v0.5.1)).
-> This builds on **0.5.0's Raspberry Pi support**: ready-to-run bundles for the Pi 5, 4, 3
-> and Zero 2 W, ready-to-build firmware for the Pico and Pico 2, and the Pi 5 with a Hailo
-> AI HAT+. See the [Raspberry Pi guide](https://tharun007-tk.github.io/torchloop/raspberry-pi/).
+> **Latest release: 0.5.2.** It includes 0.5.1's steadier accuracy check after export
+> (`relative_error` is now the error as a share of the PyTorch output range) and
+> **0.5.0's Raspberry Pi support**: ready-to-run bundles for the Pi 5, 4, 3 and Zero 2 W,
+> ready-to-build firmware for the Pico and Pico 2, and the Pi 5 with a Hailo AI HAT+.
+> See the [Raspberry Pi guide](https://tharun007-tk.github.io/torchloop/raspberry-pi/) and
+> the [release notes](https://tharun007-tk.github.io/torchloop/changelog/).
 
 ## Installation
 

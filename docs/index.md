@@ -129,12 +129,12 @@ subclassing and no framework lock-in.
 - PyTorch 2.1 or later
 - Linux, macOS or Windows. The iOS / CoreML target needs macOS.
 
-!!! tip "What's new in 0.5.1"
-    A steadier accuracy check after export: `relative_error` is now the error as
-    a share of the PyTorch output range (see
+!!! tip "Latest release: 0.5.2"
+    It includes 0.5.1's steadier accuracy check after export: `relative_error` is
+    now the error as a share of the PyTorch output range (see
     [Export & edge](export-and-edge.md#tflite-export)).
 
-    This builds on **0.5.0's Raspberry Pi support**: ready-to-run bundles for the
-    Pi 5, 4, 3 and Zero 2 W, ready-to-build firmware for the Pico and Pico 2, and
-    the Pi 5 with a Hailo AI HAT+. See the [Raspberry Pi guide](raspberry-pi.md)
-    and the [release notes](changelog.md).
+    And **0.5.0's Raspberry Pi support**: ready-to-run bundles for the Pi 5, 4, 3
+    and Zero 2 W, ready-to-build firmware for the Pico and Pico 2, and the Pi 5 with
+    a Hailo AI HAT+. See the [Raspberry Pi guide](raspberry-pi.md) and the
+    [release notes](changelog.md).
