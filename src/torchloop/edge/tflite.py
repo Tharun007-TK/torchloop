@@ -31,6 +31,7 @@ import io
 import logging
 import os
 import shutil
+import sys
 import tempfile
 import warnings
 from collections.abc import Callable, Iterable, Iterator
@@ -375,7 +376,10 @@ def _convert_with(
     int8_io: bool,
 ) -> str:
     """Run one backend; return the input layout of the produced model."""
-    with tempfile.TemporaryDirectory(prefix="torchloop_tflite_") as tmp:
+    with (
+        tempfile.TemporaryDirectory(prefix="torchloop_tflite_") as tmp,
+        _quiet_native_output(),
+    ):
         work = Path(tmp)
         if backend == "direct":
             return _convert_direct(
@@ -523,6 +527,49 @@ def _run_onnx2tf(work: Path, **kwargs: Any) -> None:
             tail = "\n".join(log.getvalue().strip().splitlines()[-15:])
             raise Onnx2TfError(str(exc), tail) from exc
     logger.debug("onnx2tf output:\n%s", log.getvalue())
+
+
+@contextlib.contextmanager
+def _quiet_native_output() -> Iterator[None]:
+    """Capture what C/C++ code writes to the process's stdout/stderr.
+
+    TensorFlow's converter logs from C++ ("SavedModel load ... Took N
+    microseconds") straight to file descriptors 1 and 2, past ``sys.stdout``.
+    The text is logged at DEBUG instead. Does nothing if the descriptors are
+    not available (e.g. a GUI process without a console).
+    """
+    saved: list[tuple[int, int]] = []
+    sink = tempfile.TemporaryFile()
+    try:
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                stream.flush()
+            except (AttributeError, ValueError):
+                pass
+        for fd in (1, 2):
+            try:
+                saved.append((fd, os.dup(fd)))
+                os.dup2(sink.fileno(), fd)
+            except OSError:
+                pass
+    except Exception:
+        saved.clear()
+    try:
+        yield
+    finally:
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                stream.flush()
+            except (AttributeError, ValueError):
+                pass
+        for fd, copy in saved:
+            os.dup2(copy, fd)
+            os.close(copy)
+        sink.seek(0)
+        text = sink.read().decode("utf-8", errors="replace").strip()
+        sink.close()
+        if text:
+            logger.debug("native converter output:\n%s", text)
 
 
 class Onnx2TfError(RuntimeError):

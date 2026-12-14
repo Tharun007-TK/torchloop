@@ -465,3 +465,18 @@ def test_onnx2tf_output_is_captured_and_reported(
     assert "Unsupported op: DFT" in str(info.value)
     out, err = capfd.readouterr()
     assert "progress" not in out and "Unsupported op" not in err
+
+
+def test_quiet_native_output_captures_file_descriptors(capfd, caplog) -> None:
+    """C++ libraries (TensorFlow) write to fds 1/2 directly; keep them quiet."""
+    import logging
+
+    with caplog.at_level(logging.DEBUG, logger="torchloop"):
+        with tfl._quiet_native_output():
+            os.write(1, b"native stdout line\n")
+            os.write(2, b"native stderr line\n")
+    out, err = capfd.readouterr()
+    assert "native" not in out and "native" not in err
+    assert "native stderr line" in caplog.text
+    os.write(2, b"after\n")  # descriptors restored
+    assert "after" in capfd.readouterr().err

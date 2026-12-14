@@ -36,7 +36,10 @@ dependencies = [
   "matplotlib>=3.7",
   "tqdm>=4.65",
   # ONNX / TFLite export
-  "onnx>=1.15",
+  # onnx 1.20 removed onnx.helper.float32_to_bfloat16, which onnx2tf 1.x
+  # (the 3.10/3.11 converter) still calls; onnx2tf 2.x pins its own onnx.
+  "onnx>=1.15; python_version >= '3.12'",
+  "onnx>=1.15,<1.20; python_version < '3.12'",
   "onnxruntime>=1.16",
   "onnxscript>=0.2",
   "ai-edge-litert>=1.2",

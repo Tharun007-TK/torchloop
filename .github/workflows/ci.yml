@@ -149,8 +149,9 @@ jobs:
         run: pytest
 
   latest-deps:
-    # Upgrades the converters past our upper bounds so the next breaking
-    # release shows up here before users hit it.
+    # Installs the newest releases torchloop allows (what a fresh
+    # `pip install -U torchloop` gets), so the next breaking converter release
+    # shows up here before users hit it.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     continue-on-error: true
     runs-on: ubuntu-latest
@@ -166,9 +167,9 @@ jobs:
       - name: Install newest releases
         run: |
           python -m pip install --upgrade "pip>=25.1"
-          pip install -e .
+          pip install --upgrade --upgrade-strategy eager -e .
           pip install --group dev
-          pip install --upgrade torch onnx onnxruntime onnxscript onnx2tf ai-edge-litert
+          pip check
           pip list | grep -iE "torch|onnx|litert|tensorflow|numpy"
       - name: Run tests (including real conversions)
         run: pytest

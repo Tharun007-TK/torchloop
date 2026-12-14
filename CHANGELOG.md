@@ -36,6 +36,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   logged at DEBUG; the last lines are included in the error if conversion fails.
 - The microcontroller tensor arena estimate now includes TensorFlow Lite Micro's
   bookkeeping, and is measured exactly when `tflite-micro` is installed.
+- Python 3.10/3.11: `onnx` is capped below 1.20, which removed a helper that
+  onnx2tf 1.x (the converter on those versions) needs; upgrading onnx broke every
+  TFLite export there. Found by the weekly latest-dependencies CI job.
+- TensorFlow's C++ log lines during conversion are captured too (logged at DEBUG).
 
 ---
 
