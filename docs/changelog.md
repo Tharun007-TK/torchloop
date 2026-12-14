@@ -6,6 +6,16 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.5.2] - 2026-12-14
+
+Documentation release; no changes to the library code.
+
+### Changed
+- The README published on PyPI now announces 0.5.1 (the steadier accuracy check)
+  alongside 0.5.0's Raspberry Pi support, and the roadmap lists 0.5.1.
+
+---
+
 ## [0.5.1] - 2026-12-14
 
 ### Changed
