@@ -123,7 +123,7 @@ jobs:
                                  calibration_data=torch.randn(64, 1, 32, 32))
               print(target, r["firmware_dir"], r["tensor_arena_bytes"], r["arena_source"])
               open(f"fw/{target}/predicted.txt", "w").write(
-                  f'{r["flash_needed_bytes"]} {r["ram_needed_bytes"]}')
+                  f'{r["flash_needed_bytes"]} {r["ram_needed_bytes"]}\n')
           PY
           for d in fw/rpi_pico/m_rpi_pico fw/rpi_pico2/m_rpi_pico2; do
             board=$([[ $d == *pico2 ]] && echo pico2 || echo pico)
